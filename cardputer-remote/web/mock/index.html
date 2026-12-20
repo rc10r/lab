@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Remote Mock</title>
+<script src="sim.js"></script>
+<style>
+:root { --bg: #e9ecea; --panel: #fff; --fg: #1d2421; --muted: #5d6a64; --line: #d5dbd7; --accent: #2f6f5e; color-scheme: light }
+@media (prefers-color-scheme: dark) { :root { --bg: #101312; --panel: #1b201e; --fg: #e3e8e5; --muted: #98a59f; --line: #2e3935; --accent: #6cc0a5; color-scheme: dark } }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, -apple-system, sans-serif }
+header { padding: 14px 20px 6px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline }
+header h1 { font-size: 17px; margin: 0 }
+header p { margin: 0; color: var(--muted) }
+.layout { display: flex; gap: 20px; padding: 10px 20px 24px; align-items: flex-start }
+aside { width: 240px; flex: none; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 10px }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px }
+.box h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted) }
+.box button { display: block; width: 100%; text-align: left; margin: 4px 0; padding: 7px 10px; border-radius: 8px;
+  border: 1px solid var(--line); background: none; color: inherit; font: inherit; cursor: pointer }
+.box button:hover { border-color: var(--accent) }
+label { display: flex; align-items: center; gap: 8px; margin: 6px 0 }
+select { font: inherit; padding: 4px; border-radius: 6px }
+.log { font: 12px ui-monospace, monospace; max-height: 220px; overflow: auto; margin: 0; padding: 0; list-style: none }
+.log li { padding: 2px 0; border-bottom: 1px solid var(--line) }
+.log li span { color: var(--muted); margin-right: 6px }
+.phones { display: flex; gap: 24px; flex-wrap: wrap; flex: 1 }
+.phone { display: flex; flex-direction: column; align-items: center; gap: 8px }
+.phone .cap { color: var(--muted); font-weight: 600 }
+.frame { width: calc(390px * var(--k) + 20px); height: calc(844px * var(--k) + 20px); border-radius: calc(48px * var(--k));
+  border: 10px solid #111; background: #111; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.18); position: relative }
+.frame iframe { width: 390px; height: 844px; border: 0; transform: scale(var(--k)); transform-origin: 0 0; background: #fff }
+@media (max-width: 800px) { .layout { flex-direction: column } aside { width: 100%; position: static } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Phone web remote — mock</h1>
+  <p>The real <code>web/index.html</code> running against a simulated Cardputer. The three phones share it: tap one and watch the others follow.</p>
+</header>
+<div class="layout">
+  <aside>
+    <div class="box">
+      <h3>Scenarios</h3>
+      <div id="scen"></div>
+    </div>
+    <div class="box">
+      <h3>Simulation</h3>
+      <label><input type="checkbox" id="offline"> Cardputer offline</label>
+      <label>Macro speed <select id="speed"><option value="1">real</option><option value="3">×3</option><option value="0.5">slow</option></select></label>
+      <label>Theme <select id="theme"><option value="">system</option><option value="light">light</option><option value="dark">dark</option></select></label>
+      <label>Size <select id="size"><option value="0.8">80%</option><option value="1">100%</option><option value="0.65">65%</option></select></label>
+    </div>
+    <div class="box">
+      <h3>IR sent</h3>
+      <ul class="log" id="log"></ul>
+    </div>
+  </aside>
+  <div class="phones" id="phones"></div>
+</div>
+<script>
+const sim = window.__mockSim;
+const TABS = [["remote", "Télécommande"], ["devices", "Appareils"], ["fix", "Dépannage"]];
+let theme = "";
+
+function renderPhones() {
+  const k = document.getElementById("size").value;
+  const ph = document.getElementById("phones"); ph.textContent = "";
+  ph.style.setProperty("--k", k);
+  TABS.forEach(([tab, name]) => {
+    const wrap = document.createElement("div"); wrap.className = "phone";
+    wrap.innerHTML = `<div class="cap">${name}</div><div class="frame"><iframe src="../index.html?mock&tab=${tab}${theme ? "&theme=" + theme : ""}" title="${name}"></iframe></div>`;
+    ph.append(wrap);
+  });
+}
+
+const scen = document.getElementById("scen");
+Object.entries(sim.scenarios).forEach(([name, fn]) => {
+  const b = document.createElement("button"); b.textContent = name; b.onclick = fn; scen.append(b);
+});
+document.getElementById("offline").onchange = e => { sim.sim.offline = e.target.checked; };
+document.getElementById("speed").onchange = e => { sim.sim.speed = +e.target.value; };
+document.getElementById("theme").onchange = e => { theme = e.target.value; renderPhones(); };
+document.getElementById("size").onchange = renderPhones;
+
+const log = document.getElementById("log");
+sim.onChange(() => {
+  log.innerHTML = sim.sim.log.map(l => `<li><span>${l.t}</span>${l.label}</li>`).join("");
+});
+
+sim.scenarios["Film DVD running"]();
+renderPhones();
+</script>
+</body>
+</html>

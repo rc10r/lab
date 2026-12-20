@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pianoscribe — piano to sheet music, in the browser</title>
+    <meta name="description" content="Pianoscribe listens to piano or flute music through the microphone, system audio or an audio file and writes the sheet music as you play. Everything runs in your browser; no audio leaves your device." />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="claude:search" content="Pianoscribe listens to piano or flute music and writes it as sheet music. Open an audio file, or the page itself in a browser to listen through the microphone or to system audio; adjust tempo, meter, key and hand split, play it back, or practise it: the page follows your playing and marks each note right or missed. Playing a piece several times refines the sheet. A single offline page: automatic music transcription, audio to notes, piano to score." />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="bar no-print">
+      <h1>Pianoscribe</h1>
+      <div class="group">
+        <select id="source" aria-label="Audio source">
+          <option value="mic">Microphone</option>
+          <option value="system">System / tab audio</option>
+        </select>
+        <button id="record" class="primary" type="button">Listen</button>
+        <button id="take" type="button" disabled title="Play the piece again: the sheet keeps the notes your takes agree on">Add a take</button>
+        <label class="file">
+          Open audio file
+          <input id="file" type="file" accept="audio/*,video/*" hidden />
+        </label>
+      </div>
+      <div class="meter" aria-hidden="true"><div id="level"></div></div>
+      <span id="status" role="status">Ready.</span>
+      <span class="spacer"></span>
+      <div class="group">
+        <button id="play" type="button" disabled>Play</button>
+        <button id="practice" type="button" disabled>Practice</button>
+        <button id="print" type="button" disabled>Print</button>
+        <button id="clear" type="button" disabled>Clear</button>
+      </div>
+    </header>
+
+    <section class="settings no-print" aria-label="Score settings">
+      <label>
+        Instrument
+        <select id="instrument">
+          <option value="piano">Piano</option>
+          <option value="flute">Flute</option>
+        </select>
+      </label>
+      <label>Title <input id="title" type="text" placeholder="Untitled" /></label>
+      <label>
+        Tempo
+        <input id="bpm" type="number" min="30" max="240" placeholder="auto" />
+      </label>
+      <label>
+        Meter
+        <select id="meter">
+          <option>4/4</option>
+          <option>3/4</option>
+          <option>2/4</option>
+          <option>6/8</option>
+        </select>
+      </label>
+      <label>
+        Key
+        <select id="key"></select>
+      </label>
+      <label>
+        Shortest note
+        <select id="grid">
+          <option value="1">sixteenth</option>
+          <option value="2">eighth</option>
+        </select>
+      </label>
+      <label id="split-label">
+        Hands split at
+        <select id="split"></select>
+      </label>
+      <label>
+        Sensitivity
+        <input id="sensitivity" type="range" min="0" max="1" step="0.05" value="0.5" />
+      </label>
+    </section>
+
+    <main>
+      <p id="framed" hidden>
+        Live listening is switched off here: pages shown inside Claude cannot use the microphone or
+        capture system audio. <strong>Open an audio file</strong> instead, or open this page as a file
+        in your browser to listen live.
+      </p>
+      <p id="empty">
+        Press <strong>Listen</strong> and play. The score is written as you go, about two seconds
+        behind. For music playing on this computer, choose <em>System / tab audio</em> and tick
+        “Share audio” in the browser's dialog. Once a score is written, <strong>Practice</strong>
+        follows you as you play it back and marks each note, and <strong>Add a take</strong> listens
+        to the piece again to correct the sheet. For a flute, choose it as the instrument.
+      </p>
+      <div id="sheet"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

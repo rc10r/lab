@@ -1,0 +1,298 @@
+<title>Le plafond confort</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday explainer for the public, loud and clear
+   IDEA a payslip-style gauge: each retiree's income stacked against a line, the part of the pension above the line is cut
+   PICTURE stacked income bars for four profiles with a movable threshold line, driven by a slider
+   COLOUR electric yellow hero, white ground, cobalt blue pension, mint other income, hot pink cut
+   TYPE Archivo wide 800 display + Archivo text
+   LAYOUT laptop: hero title+slider left, big figures right, gauge full width beneath; phone: title, figures, slider, gauge */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f1c);--ink:light-dark(#111118,#f2f2f7);--mute:light-dark(#55556a,#a9a9bd);--panel:light-dark(#f2f3ff,#1a1c33);--line:light-dark(#dcdcea,#2c2e4a);--sun:#ffe11a;--sunink:#111118;--blue:light-dark(#2340ff,#6b80ff);--mint:light-dark(#10b981,#34d399);--pink:#ff2e63;--cobalt:#2340ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,56px)}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:18px}
+h3{font-size:20px}
+p{margin:0 0 12px;max-width:68ch}
+.hero{background:var(--sun);color:var(--sunink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.6rem)}
+.hero .wrap{display:grid;gap:28px}
+@media(min-width:900px){.hero .wrap{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:end}}
+.lede{font-size:18px;margin-top:14px}
+.ctl{margin-top:22px;background:#fff;border:2px solid var(--sunink);border-radius:14px;padding:14px 16px}
+.ctl label{display:flex;justify-content:space-between;gap:12px;font-weight:700;flex-wrap:wrap}
+.ctl output{font-stretch:112%;font-weight:800;white-space:nowrap}
+input[type=range]{width:100%;margin:14px 0 6px;accent-color:var(--pink);height:28px}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+.presets button{font:inherit;font-size:14px;border:2px solid var(--sunink);background:transparent;color:var(--sunink);border-radius:99px;padding:6px 12px;cursor:pointer;min-height:40px}
+.presets button:hover,.presets button[aria-pressed=true]{background:var(--sunink);color:var(--sun)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px}
+.big div{border-top:4px solid var(--sunink);padding-top:10px}
+.big b{display:block;font-stretch:112%;font-weight:800;font-size:clamp(30px,4vw,46px);line-height:1;white-space:nowrap}
+.big .main{grid-column:1/-1;border-top-width:8px}
+.big .main b{font-size:clamp(56px,9vw,104px);color:var(--sunink)}
+.big span{font-size:15px}
+.small{font-size:14px;color:var(--mute)}
+.hero .small{color:#3b3b2a}
+.gauge{display:grid;gap:18px;margin-top:8px}
+.row{display:grid;gap:6px 18px}
+@media(min-width:760px){.row{grid-template-columns:230px minmax(0,1fr) 120px;align-items:center}}
+.row .who b{display:block}
+.row .who span{font-size:14px;color:var(--mute)}
+.track{position:relative;height:40px;background:var(--panel);border-radius:8px;overflow:hidden}
+.seg{position:absolute;top:0;bottom:0}
+.s-oth{background:var(--mint)}
+.s-pen{background:var(--blue)}
+.s-cut{background:repeating-linear-gradient(135deg,var(--pink) 0 7px,color-mix(in srgb,var(--pink) 55%,transparent) 7px 12px)}
+.tline{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--ink);transition:left .25s}
+.verdict{font-weight:800;font-stretch:112%;white-space:nowrap}
+.verdict.cut{color:var(--pink)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.axis{position:relative;height:20px;font-size:13px;color:var(--mute)}
+@media(min-width:760px){.axis{margin-left:248px;margin-right:138px}}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.why{background:var(--cobalt);color:#fff}
+.why .wrap{display:grid;gap:28px}
+@media(min-width:900px){.why .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.why .small{color:#cfd6ff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:16px}
+.stats b{display:block;font-stretch:112%;font-weight:800;font-size:38px;line-height:1;color:var(--sun)}
+.ratio{display:grid;gap:12px}
+.ratio div{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:12px;align-items:center}
+.ratio i{display:block;height:34px;background:var(--sun);border-radius:6px}
+.ratio b{font-stretch:112%;font-size:22px}
+.steps{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(15em,1fr))}
+.steps div{background:var(--panel);border-radius:14px;padding:18px}
+.steps b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--pink);color:#fff;font-weight:800;margin-bottom:10px}
+.cards{display:grid;gap:14px}
+details{border:2px solid var(--ink);border-radius:14px;background:var(--bg)}
+details[open]{box-shadow:6px 6px 0 var(--sun)}
+summary{cursor:pointer;list-style:none;padding:18px 20px;display:flex;justify-content:space-between;gap:16px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary h3{font-size:22px}
+summary span{font-size:15px;color:var(--mute);display:block;margin-top:4px}
+summary::after{content:"+";font-size:30px;font-weight:800;line-height:1;color:var(--pink)}
+details[open] summary::after{content:"−"}
+.inner{padding:0 20px 20px}
+.inner ul,.inner ol{margin:0 0 12px;padding-left:20px}
+.inner li{margin-bottom:6px;max-width:72ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp{display:grid;gap:10px}
+.cmp div{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 76px;gap:12px;align-items:center}
+.cmp i{display:block;height:26px;border-radius:5px;background:var(--line)}
+.cmp div:first-child i{background:var(--pink)}
+.cmp b{font-stretch:112%;white-space:nowrap;text-align:right}
+footer{border-top:1px solid var(--line)}
+footer a{color:var(--blue)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.cmp div{grid-template-columns:minmax(0,1fr) 64px}.cmp i{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){.tline{transition:none}}
+</style>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>Et si la retraite s'arrêtait au-delà d'une vie confortable ?</h1>
+      <p class="lede">L'idée : on additionne tous les revenus d'un retraité. S'ils dépassent un niveau de vie déjà très confortable, on retire la part de pension qui le fait passer au-dessus. Personne ne descend sous la ligne.</p>
+      <div class="ctl">
+        <label for="seuil">Niveau de vie plafond, par personne <output id="seuilOut">4 330 € / mois</output></label>
+        <input id="seuil" type="range" min="3200" max="7000" step="50" value="4330" aria-describedby="seuilNote">
+        <div class="presets">
+          <button type="button" data-v="3500">3 500 €</button>
+          <button type="button" data-v="4330" aria-pressed="true">Salaire de 80 000 € brut</button>
+          <button type="button" data-v="5500">5 500 €</button>
+        </div>
+        <p class="small" id="seuilNote" style="margin:10px 0 0">Niveau de vie après impôt. 80 000 € brut par an pour une personne seule ≈ 4 300 à 4 400 € par mois. Pour un couple, le plafond du foyer est 1,5 fois plus élevé.</p>
+      </div>
+    </div>
+    <div class="big" aria-live="polite">
+      <div class="main"><b id="gain">15 Md€</b><span>économisés chaque année par les régimes de retraite, nets des impôts perdus</span></div>
+      <div><b id="nb">1,0 M</b><span>retraités concernés</span></div>
+      <div><b id="cut">−1 200 €</b><span>par mois en moyenne pour eux</span></div>
+      <p class="small" style="grid-column:1/-1;margin:0">Modèle simplifié à partir des données DREES 2022. Après relecture indépendante : ≈ 15 Md€, fourchette 11 à 19 Md€, avant changements de comportement.</p>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Seule la part au-dessus de la ligne est retirée</h2>
+    <div class="legend"><span><i style="background:var(--mint)"></i>Autres revenus (patrimoine, salaire du conjoint)</span><span><i style="background:var(--blue)"></i>Pension conservée</span><span><i style="background:var(--pink)"></i>Pension retirée</span><span><i style="background:var(--ink);width:3px"></i>Plafond</span></div>
+    <div class="gauge" id="gauge"></div>
+    <div class="axis" id="axis"></div>
+    <p class="small" style="margin-top:12px">Profils illustratifs, montants par personne et par mois après impôt. Le premier correspond à la moyenne du groupe concerné dans notre estimation.</p>
+  </div>
+</section>
+
+<section class="band why">
+  <div class="wrap">
+    <div>
+      <h2>Pourquoi poser la question</h2>
+      <div class="stats">
+        <div><b>14,1 %</b>du PIB part dans les retraites en 2025, l'un des niveaux les plus élevés d'Europe.</div>
+        <div><b>−5,1 Md€</b>de déficit en 2025, et −2,4 % du PIB projetés en 2070 dans le scénario de référence.</div>
+        <div><b>≈ 100 %</b>Le niveau de vie moyen des retraités égale celui de l'ensemble des Français (2 473 € contre 2 468 € par mois en 2023).</div>
+      </div>
+      <p class="small" style="margin-top:16px">Source : Conseil d'orientation des retraites, rapport annuel 2026.</p>
+    </div>
+    <div>
+      <h3 style="margin-bottom:14px">Actifs de 20 à 64 ans pour une personne de 65 ans ou plus</h3>
+      <div class="ratio">
+        <div><span>2009</span><i style="width:100%"></i><b>3,6</b></div>
+        <div><span>2025</span><i style="width:69%"></i><b>2,5</b></div>
+        <div><span>2070</span><i style="width:45%"></i><b>1,6</b></div>
+      </div>
+      <p style="margin-top:16px">Dans un système par répartition, les actifs d'aujourd'hui paient les pensions d'aujourd'hui. Moins d'actifs par retraité, c'est une charge plus lourde pour chacun. La question devient : qui doit porter l'effort ?</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>La règle en trois temps</h2>
+    <div class="steps">
+      <div><b>1</b><h3>On mesure tout</h3><p>Pensions, revenus du patrimoine, salaires du foyer, après impôt, ramenés à une personne.</p></div>
+      <div><b>2</b><h3>On compare au plafond</h3><p>Le plafond : le niveau de vie d'un salarié à 80 000 € brut par an, qui vit très bien en Île-de-France.</p></div>
+      <div><b>3</b><h3>On retire le dépassement</h3><p>Uniquement sur la pension, et jamais plus que la pension elle-même. Le reste ne bouge pas.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Comprendre en détail</h2>
+    <p class="small">Cliquez sur une carte pour l'ouvrir.</p>
+    <div class="cards">
+      <details>
+        <summary><div><h3>Le calcul</h3><span>D'où viennent les 15 milliards, étape par étape</span></div></summary>
+        <div class="inner">
+          <ol>
+            <li>La DREES compte 2,88 millions de retraités dont le niveau de vie dépasse 2 940 € par mois (moyenne 4 470 €, médiane 3 610 €, données 2022).</li>
+            <li>On reconstitue leur répartition au-delà de ce point avec une courbe calée sur ces chiffres. Contrôle : on retrouve bien 10 % des retraités au-dessus de 3 530 €, comme la DREES.</li>
+            <li>On suppose que la pension représente environ 55 % de leur niveau de vie après impôt (la DREES donne 66 % avant impôt pour ce groupe).</li>
+            <li>Pour chacun : coupe = le plus petit entre sa pension et son dépassement du plafond.</li>
+            <li>On additionne sur un an et on actualise l'inflation depuis 2022.</li>
+          </ol>
+          <p><strong>Vérification :</strong> 1,01 million de retraités × 1 200 € × 12 mois ≈ 14,5 Md€.</p>
+          <div class="scroll"><table>
+            <thead><tr><th>Corrections de la relecture indépendante</th><th class="n">Gain net</th></tr></thead>
+            <tbody>
+              <tr><td>Modèle simplifié (celui du curseur)</td><td class="n">14,6 Md€</td></tr>
+              <tr><td>Haut de distribution mieux calé</td><td class="n">≈ 18,5 Md€</td></tr>
+              <tr><td>Part de la pension plus faible tout en haut</td><td class="n">≈ 16 Md€</td></tr>
+              <tr><td>Pensions entièrement retirées au taux marginal</td><td class="n">≈ 14 Md€</td></tr>
+              <tr><td>Actualisation au rythme des pensions</td><td class="n">≈ 15 Md€</td></tr>
+            </tbody>
+          </table></div>
+          <p class="small" style="margin-top:10px">Le gain est net : l'État ne verse plus la pension, mais perd l'impôt et la CSG qu'elle rapportait. En brut, environ 23 à 28 Md€ de pensions seraient retirés. Estimation retenue : ≈ 15 Md€ nets, fourchette 11 à 19 Md€.</p>
+        </div>
+      </details>
+      <details>
+        <summary><div><h3>L'impact sur les gens</h3><span>Qui est touché, et de combien</span></div></summary>
+        <div class="inner">
+          <ul>
+            <li>Environ 1 à 1,2 million de retraités, soit 7 % des retraités. Les autres 93 % ne sont pas concernés.</li>
+            <li>Typiquement : d'anciens cadres supérieurs, propriétaires, avec des revenus du patrimoine ou un conjoint qui travaille encore.</li>
+            <li>Ils perdent en moyenne 1 100 à 1 300 € par mois, environ la moitié de leur pension, mais gardent tous au moins le niveau de vie du plafond, soit parmi les 5 à 7 % de Français les plus aisés.</li>
+            <li>Les retraités les plus fortunés, qui vivent surtout de leur patrimoine, perdent toute leur pension.</li>
+            <li>Un retraité qui ne vit que de sa pension n'est presque jamais touché : il faudrait environ 5 200 € brut de pension pour une personne seule, 7 400 € pour un couple.</li>
+            <li>Une pension peut être réduite à cause du salaire ou du patrimoine du conjoint : un droit acquis individuellement dépendrait du foyer.</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary><div><h3>Les limites</h3><span>Ce que ce chiffrage ne dit pas</span></div></summary>
+        <div class="inner">
+          <ul>
+            <li><strong>Une estimation, pas un comptage.</strong> Les données individuelles ne sont pas publiques. Après relecture indépendante, le résultat se situe entre 11 et 19 Md€.</li>
+            <li><strong>Les comportements changeraient.</strong> Dividendes reportés, revenus logés dans des sociétés, donations, expatriation : une perte de 20 à 30 % du rendement est plausible.</li>
+            <li><strong>L'Agirc-Arrco</strong>, qui verse l'essentiel des pensions des cadres, est un régime géré par les partenaires sociaux : l'État ne le pilote pas directement.</li>
+            <li><strong>Les couples où l'un travaille encore</strong> seraient pénalisés par le salaire du conjoint, ce qui pose une vraie question d'équité.</li>
+            <li><strong>À l'échelle du système</strong>, 23 à 28 Md€ bruts représentent 6 à 7 % des 370 Md€ de pensions versées. C'est autour du déficit actuel, mais loin de compenser le vieillissement à long terme.</li>
+            <li><strong>Gestion lourde</strong> : il faudrait croiser en continu impôts et caisses de retraite.</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary><div><h3>La question légale</h3><span>Pourquoi ce n'est pas possible dans le cadre actuel</span></div></summary>
+        <div class="inner">
+          <p>Ce serait moins un impôt qu'une réduction de prestation, mais l'effet est le même : la part retirée est prélevée à 100 %. En 2012, le Conseil constitutionnel a censuré un taux d'environ 75 % sur les retraites chapeau, jugé confiscatoire.</p>
+          <p>Les principaux obstacles seraient l'égalité devant la loi (des retraités traités autrement que des actifs de même niveau de vie, ou selon les revenus de leur conjoint) et la protection des biens par la Convention européenne des droits de l'homme. La Cour européenne admet des baisses de pension proportionnées, pas une suppression totale de pensions déjà acquises.</p>
+          <p>Une telle mesure demanderait donc de repenser le statut juridique des pensions. Des variantes plus robustes existent : contribution progressive sur les hauts revenus des retraités, sous-indexation ciblée, plafonnement partiel.</p>
+          <p class="small">Section à approfondir.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Près de trois fois une désindexation d'un an</h2>
+    <div class="cmp" id="cmp"></div>
+    <p class="small" style="margin-top:12px">Économies nettes annuelles. Sources : IPP, horizon 2027 (désindexation, CSG), Cour des comptes cité par l'OFCE, 2025 (abattement), estimation propre (plafond).</p>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap small">
+    <p>Sources : <a href="https://drees.solidarites-sante.gouv.fr/sites/default/files/2025-07/Fiche%2009%20-%20Le%20niveau%20de%20vie%20des%20retrait%C3%A9s.pdf">DREES, Le niveau de vie des retraités, 2025</a> · <a href="https://www.insee.fr/fr/statistiques/7941389?sommaire=7941491">Insee, Très hauts revenus, 2024</a> · <a href="https://www.cor-retraites.fr/sites/default/files/2026-06/Synth%C3%A8se_RA_2026.pdf">COR, rapport annuel 2026</a> · <a href="https://claude.ai/artifact/1xWs1Xhnt7FrnocsBwBU9U">Rapport complet du chiffrage</a></p>
+    <p>Exercice de réflexion, décembre 2026. Les chiffres du plafond sont des estimations, pas une évaluation officielle.</p>
+  </div>
+</footer>
+
+<script>
+{
+const D8=2940,N8=2.883e6,ALPHA=3.38,SHARE=.55,CAP=3500,UC=.85,INFL=1.08,M=40000;
+const fr=n=>Math.round(n).toLocaleString('fr-FR');
+function model(T){
+  const t=T/INFL;let n=0,cut=0;const w=N8/M;
+  for(let i=0;i<M;i++){const u=(i+.5)/M;const x=D8*Math.pow(1-u,-1/ALPHA);if(x<=t)continue;const p=Math.min(SHARE*x,CAP);n+=w;cut+=Math.min(p,x-t)*UC*w}
+  return{n,gain:cut*12*INFL,avg:n?cut/n*INFL:0};
+}
+const profiles=[
+  {who:'Ancien cadre, patrimoine moyen',d:'Moyenne du groupe concerné',oth:2600,pen:2600},
+  {who:'Couple, conjoint encore salarié',d:'Le salaire compte dans le revenu du foyer',oth:3800,pen:2300},
+  {who:'Gros patrimoine',d:'Loyers, dividendes, placements',oth:6500,pen:2000},
+  {who:'Haute pension seule',d:'Ancien cadre sans autres revenus',oth:400,pen:3700}
+];
+const MAX=9000,pct=v=>Math.max(0,Math.min(100,v/MAX*100));
+const g=document.getElementById('gauge'),ax=document.getElementById('axis');
+ax.innerHTML=[0,2000,4000,6000,8000].map(v=>`<span style="left:${pct(v)}%">${fr(v)} €</span>`).join('');
+function drawGauge(T){
+  g.innerHTML=profiles.map(p=>{
+    const kept=Math.max(0,Math.min(p.pen,T-p.oth)),c=p.pen-kept;
+    const v=c>0?`<span class="verdict cut">−${fr(c)} €</span>`:`<span class="verdict">Non concerné</span>`;
+    return `<div class="row"><div class="who"><b>${p.who}</b><span>${p.d}</span></div>
+      <div class="track" role="img" aria-label="${p.who} : autres revenus ${fr(p.oth)} €, pension ${fr(p.pen)} €, retrait ${fr(c)} €">
+        <div class="seg s-oth" style="left:0;width:${pct(p.oth)}%"></div>
+        <div class="seg s-pen" style="left:${pct(p.oth)}%;width:${pct(kept)}%"></div>
+        <div class="seg s-cut" style="left:${pct(p.oth+kept)}%;width:${pct(c)}%"></div>
+        <div class="tline" style="left:calc(${pct(T)}% - 1px)"></div>
+      </div>${v}</div>`}).join('');
+}
+const s=document.getElementById('seuil'),btns=[...document.querySelectorAll('.presets button')];
+function update(){
+  const T=+s.value,r=model(T);
+  document.getElementById('seuilOut').textContent=fr(T)+' € / mois';
+  document.getElementById('gain').textContent=(r.gain/1e9).toLocaleString('fr-FR',{maximumFractionDigits:r.gain<1e10?1:0})+' Md€';
+  document.getElementById('nb').textContent=(r.n/1e6).toLocaleString('fr-FR',{maximumFractionDigits:2})+' M';
+  document.getElementById('cut').textContent='−'+fr(Math.round(r.avg/10)*10)+' €';
+  btns.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===T)));
+  drawGauge(T);
+}
+s.addEventListener('input',update);
+btns.forEach(b=>b.addEventListener('click',()=>{s.value=b.dataset.v;update()}));
+const cmp=[['Plafond au niveau de vie de 80 k€ brut',15],['Désindexation des pensions pendant un an',5.5],['Fin de l\'abattement fiscal de 10 %',4.5],['Alignement partiel de la CSG des retraités',4.2]];
+document.getElementById('cmp').innerHTML=cmp.map(([l,v])=>`<div><span>${l}</span><i style="width:${v/15*100}%"></i><b>${v.toLocaleString('fr-FR')} Md€</b></div>`).join('');
+update();
+}
+</script>

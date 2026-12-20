@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Mon Atelier de Chaudières</title>
+<meta name="description" content="Construis, allume, entretiens et relie tes chaudières à des machines. Jeu hors-ligne.">
+<meta name="theme-color" content="#f7f1e1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chaudières">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Les icônes, dessinées « au feutre » -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-wood" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="6" y="22" width="46" height="22" rx="8" fill="#b5793c"/>
+      <ellipse cx="50" cy="33" rx="7" ry="11" fill="#e8c48c"/>
+      <path d="M14 29 h14 M20 37 h16" fill="none" stroke-width="2"/><circle cx="50" cy="33" r="3" fill="none" stroke-width="2"/>
+    </g></symbol>
+    <symbol id="i-coal" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M10 46 L16 28 L30 20 L46 26 L54 42 L44 54 L22 54 Z" fill="#3b3b3b"/>
+      <path d="M22 32 L30 28 M36 34 L44 38 M24 44 L32 46" stroke="#9a9a9a" stroke-width="2" fill="none"/>
+    </g></symbol>
+    <symbol id="i-starter" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="12" y="34" width="40" height="22" rx="5" fill="#f6efdc"/>
+      <path d="M20 45 h24" stroke-width="2"/>
+      <path d="M32 6 C40 16 42 20 39 28 C37 24 35 23 34 19 C29 23 27 27 28 32 C22 28 22 16 32 6 Z" fill="#ff9d2e"/>
+    </g></symbol>
+    <symbol id="i-match" viewBox="0 0 64 64"><g stroke-linecap="round">
+      <path d="M12 54 L44 20" stroke="#2b2b2b" stroke-width="10"/><path d="M12 54 L44 20" stroke="#e3bb7a" stroke-width="5"/>
+      <ellipse cx="47" cy="16" rx="8" ry="9" fill="#e23b2e" stroke="#2b2b2b" stroke-width="3"/>
+    </g></symbol>
+    <symbol id="i-wrench" viewBox="0 0 64 64"><g stroke-linejoin="round" stroke-linecap="round">
+      <path d="M12 56 L34 30" stroke="#2b2b2b" stroke-width="13"/><path d="M12 56 L34 30" stroke="#aeb6bf" stroke-width="7"/>
+      <path d="M50 6 A16 16 0 1 0 58 28 L50 24 L44 26 L40 20 L44 14 L50 14 Z" fill="#aeb6bf" stroke="#2b2b2b" stroke-width="3"/>
+    </g></symbol>
+    <symbol id="i-hammer" viewBox="0 0 64 64"><g stroke-linejoin="round" stroke-linecap="round">
+      <path d="M32 58 V26" stroke="#2b2b2b" stroke-width="11"/><path d="M32 58 V26" stroke="#b5793c" stroke-width="6"/>
+      <path d="M10 10 H46 L56 16 V24 H10 Z" fill="#8d959d" stroke="#2b2b2b" stroke-width="3"/>
+    </g></symbol>
+    <symbol id="i-screw" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M18 8 H46 L42 20 H22 Z" fill="#aeb6bf"/><path d="M32 9 V15"/>
+      <path d="M26 20 H38 L36 50 L32 58 L28 50 Z" fill="#dfe4e9"/>
+      <path d="M26 29 L38 25 M27 37 L37 33 M28 45 L36 41" stroke-width="2"/>
+    </g></symbol>
+    <symbol id="i-nail" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M18 8 H46 V14 H18 Z" fill="#aeb6bf"/>
+      <path d="M28 14 H36 L34 50 L32 58 L30 50 Z" fill="#dfe4e9"/>
+    </g></symbol>
+    <symbol id="i-extinguisher" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="24" y="22" width="24" height="38" rx="8" fill="#e23b2e"/>
+      <rect x="30" y="12" width="12" height="10" fill="#555"/>
+      <path d="M42 14 H54 M30 16 C18 16 14 24 14 34" fill="none"/>
+      <path d="M9 34 h10 l-2 9 h-6 z" fill="#555"/>
+      <rect x="28" y="32" width="16" height="10" fill="#fff"/>
+    </g></symbol>
+    <symbol id="i-bucket" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M12 26 C12 2 52 2 52 26" fill="none"/>
+      <path d="M12 26 H52 L46 58 H18 Z" fill="#b9c6d3"/>
+      <ellipse cx="32" cy="26" rx="20" ry="6" fill="#3b8fe0"/>
+    </g></symbol>
+    <symbol id="i-hose" viewBox="0 0 64 64"><g stroke-linejoin="round" stroke-linecap="round">
+      <path d="M6 56 C6 34 30 60 30 40" fill="none" stroke="#2b2b2b" stroke-width="11"/>
+      <path d="M6 56 C6 34 30 60 30 40" fill="none" stroke="#e23b2e" stroke-width="6"/>
+      <path d="M24 38 L34 48 L56 24 L46 14 Z" fill="#e8b93a" stroke="#2b2b2b" stroke-width="3"/>
+      <path d="M56 12 l5 -5 M61 21 l5 -2 M50 9 l2 -6" stroke="#3b8fe0" stroke-width="4"/>
+    </g></symbol>
+
+    <symbol id="i-home" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M14 30 V56 H50 V30" fill="#fff"/><path d="M6 34 L32 10 L58 34" fill="none"/>
+      <rect x="26" y="38" width="12" height="18" fill="#b5793c"/>
+    </g></symbol>
+    <symbol id="i-back" viewBox="0 0 64 64"><path d="M40 10 L18 32 L40 54" fill="none" stroke="#2b2b2b" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="22" fill="none" stroke="#2b2b2b" stroke-width="12" stroke-dasharray="8.64 8.64"/>
+      <circle cx="32" cy="32" r="18" fill="#aeb6bf" stroke="#2b2b2b" stroke-width="3"/>
+      <circle cx="32" cy="32" r="6" fill="#fff" stroke="#2b2b2b" stroke-width="3"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 64 64"><path d="M32 6 L39 24 L58 25 L43 37 L48 56 L32 45 L16 56 L21 37 L6 25 L25 24 Z" fill="#ffd23f" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 64 64"><path d="M36 4 L14 36 H30 L26 60 L50 26 H34 Z" fill="#ffd23f" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M8 24 H20 L34 12 V52 L20 40 H8 Z" fill="#fff"/><path d="M42 22 C48 28 48 36 42 42 M49 14 C60 24 60 40 49 50" fill="none"/>
+    </g></symbol>
+    <symbol id="i-mute" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M8 24 H20 L34 12 V52 L20 40 H8 Z" fill="#fff"/><path d="M42 24 L58 40 M58 24 L42 40" fill="none"/>
+    </g></symbol>
+    <symbol id="i-skip" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="8" y="14" width="48" height="42" rx="6" fill="#fff"/><path d="M8 26 H56 M20 8 V18 M44 8 V18"/>
+      <path d="M19 33 L30 41 L19 49 Z M34 33 L45 41 L34 49 Z" fill="#e23b2e"/>
+    </g></symbol>
+    <symbol id="i-play" viewBox="0 0 64 64"><path d="M20 10 L54 32 L20 54 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M22 28 V20 C22 6 42 6 42 20 V28" fill="none"/><rect x="14" y="28" width="36" height="28" rx="5" fill="#ffd23f"/>
+    </g></symbol>
+    <symbol id="i-pencil" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round">
+      <path d="M12 52 L16 38 L42 12 L52 22 L26 48 Z" fill="#ffd23f"/><path d="M12 52 L16 38 L26 48 Z" fill="#2b2b2b"/>
+    </g></symbol>
+    <symbol id="i-flame" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-linejoin="round">
+      <path d="M32 4 C44 20 52 28 46 44 C43 56 21 56 18 44 C14 32 22 28 24 18 C28 22 30 22 32 4 Z" fill="#ff7a1a" stroke-width="3"/>
+      <path d="M32 28 C38 36 40 40 37 46 C35 52 29 52 27 46 C25 40 29 38 32 28 Z" fill="#ffd23f" stroke-width="2"/>
+    </g></symbol>
+    <symbol id="i-alert" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M32 6 L60 56 H4 Z" fill="#ffd23f" stroke-width="4"/><path d="M32 24 V40 M32 48 V49" stroke-width="6"/>
+    </g></symbol>
+    <symbol id="i-smoke" viewBox="0 0 64 64"><path d="M16 46 C4 46 6 30 18 32 C18 18 38 16 40 28 C54 24 60 44 46 46 Z" fill="#444" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 64 64"><path d="M10 34 L26 50 L54 14" fill="none" stroke="#2b2b2b" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 64 64"><path d="M14 14 L50 50 M50 14 L14 50" fill="none" stroke="#2b2b2b" stroke-width="9" stroke-linecap="round"/></symbol>
+    <symbol id="i-erase" viewBox="0 0 64 64"><g stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M22 14 H58 V50 H22 L6 32 Z" fill="#fff"/><path d="M31 24 L47 40 M47 24 L31 40"/>
+    </g></symbol>
+    <symbol id="i-plus" viewBox="0 0 64 64"><path d="M32 12 V52 M12 32 H52" fill="none" stroke="#2b2b2b" stroke-width="8" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div id="app">
+
+  <!-- Écran 1 : mes chaudières -->
+  <section id="screen-menu" class="screen active">
+    <header class="bar">
+      <span class="spacer"></span>
+      <button class="btn round js-sound" aria-label="Son"><svg><use href="#i-sound"/></svg></button>
+    </header>
+    <div class="menu-body">
+      <h1>Mon Atelier de Chaudières</h1>
+      <div id="boiler-list" class="boiler-list"></div>
+    </div>
+  </section>
+
+  <!-- Écran 2 : l'atelier -->
+  <section id="screen-atelier" class="screen">
+    <header class="bar">
+      <button id="btn-home" class="btn round" aria-label="Mes chaudières"><svg><use href="#i-home"/></svg></button>
+      <div id="at-name" class="tag">C1</div>
+      <div id="levels" class="levels" aria-label="Agrandissements"></div>
+      <div class="stars" aria-label="Étoiles"><svg><use href="#i-star"/></svg><b id="star-count">0</b></div>
+      <span class="spacer"></span>
+      <button id="btn-time" class="btn" aria-label="Avancer le temps d'un mois"><svg><use href="#i-skip"/></svg><span class="lbl">+1 mois</span></button>
+      <button class="btn round js-sound" aria-label="Son"><svg><use href="#i-sound"/></svg></button>
+      <button id="btn-machine" class="btn pink" aria-label="Machine"><svg><use href="#i-gear"/></svg><span class="lbl">MACHINE</span><i id="power-bar"></i></button>
+    </header>
+    <div class="scene-wrap" id="at-wrap">
+      <div class="scene-box" id="at-box">
+        <svg id="scene" viewBox="0 0 1000 600" preserveAspectRatio="none">
+          <g id="L-bg"></g>
+          <rect id="cell-hi" class="cell-hi" width="0" height="0" rx="8"/>
+          <g id="L-pipes"></g>
+          <g id="L-boiler"></g>
+          <g id="L-dmg"></g>
+          <rect id="smoke-veil" x="0" y="0" width="1000" height="600" fill="#3a3a3a" opacity="0" pointer-events="none"/>
+          <g id="L-hints"></g>
+        </svg>
+        <canvas id="at-fx"></canvas>
+      </div>
+    </div>
+    <footer class="drawers">
+      <div id="drawer-tabs" class="tabs"></div>
+      <div id="tray" class="tray"></div>
+    </footer>
+  </section>
+
+  <!-- Écran 3 : nommer la machine -->
+  <section id="screen-setup" class="screen">
+    <header class="bar">
+      <button id="btn-setup-back" class="btn round" aria-label="Retour"><svg><use href="#i-back"/></svg></button>
+      <span class="spacer"></span>
+      <h2 class="title">MACHINE</h2>
+      <span class="spacer"></span>
+      <button id="btn-go" class="btn black" aria-label="Lancer la machine"><svg><use href="#i-play"/></svg></button>
+    </header>
+    <div class="setup-body">
+      <div id="mname" class="name-field"><span id="mname-text"></span><i class="caret"></i></div>
+      <div id="suggest" class="suggest"></div>
+      <div id="keyboard" class="keyboard"></div>
+    </div>
+  </section>
+
+  <!-- Écran 4 : la machine en marche -->
+  <section id="screen-machine" class="screen">
+    <header class="bar">
+      <button id="btn-to-atelier" class="btn" aria-label="Retour à l'atelier"><svg><use href="#i-back"/></svg><svg><use href="#i-wrench"/></svg></button>
+      <span class="spacer"></span>
+      <button id="btn-rename" class="btn round" aria-label="Changer de machine"><svg><use href="#i-pencil"/></svg></button>
+      <button class="btn round js-sound" aria-label="Son"><svg><use href="#i-sound"/></svg></button>
+    </header>
+    <div class="scene-wrap" id="ma-wrap">
+      <div class="scene-box" id="ma-box">
+        <svg id="mscene" viewBox="0 0 1000 600" preserveAspectRatio="none"></svg>
+        <canvas id="ma-fx"></canvas>
+        <button id="m-status" class="status" hidden aria-label="Retourner à l'atelier"></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="ghost" class="ghost" hidden></div>
+<div id="overlay" class="overlay" hidden></div>
+
+<script src="js/pipes.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/atelier.js"></script>
+<script src="js/machine.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

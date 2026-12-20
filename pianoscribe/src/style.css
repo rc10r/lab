@@ -1,0 +1,57 @@
+:root {
+  --bg: #fdf6e3;
+  --surface: #eee8d5;
+  --ink: #073642;
+  --muted: #657b83;
+  --rule: #d6cfb8;
+  --accent: #dc322f;
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
+.bar, .settings {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--rule);
+}
+.bar { position: sticky; top: 0; z-index: 1; }
+.settings { background: var(--bg); font-size: 13px; color: var(--muted); }
+h1 { font: 600 16px Georgia, serif; margin: 0 8px 0 0; }
+.group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+button, .file { white-space: nowrap; }
+.spacer { flex: 1; }
+button, select, input, .file {
+  font: inherit; font-size: 14px; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--rule); border-radius: 6px; padding: 6px 10px; min-height: 34px;
+}
+button, .file { cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); min-width: 84px; }
+button.primary.on { background: var(--accent); border-color: var(--accent); }
+.settings label { display: flex; align-items: center; gap: 6px; }
+.settings input[type='number'] { width: 110px; }
+.settings input[type='text'] { width: 180px; }
+.settings input[type='range'] { padding: 0; border: 0; }
+.meter { width: 80px; height: 8px; background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
+#level { height: 100%; width: 0; background: #859900; transition: width 80ms linear; }
+#status { font-size: 13px; color: var(--muted); }
+main { flex: 1; padding: 16px; }
+#empty, #framed { max-width: 60ch; margin: 48px auto; color: var(--muted); line-height: 1.5; text-align: center; }
+#sheet { background: #fff; border: 1px solid var(--rule); border-radius: 6px; max-width: 1100px; margin: 0 auto; }
+[hidden] { display: none !important; }
+/* Notes while playing back or practising. abcjs draws with fill and stroke. */
+#sheet .now, #sheet .now * { fill: #268bd2 !important; stroke: #268bd2 !important; }
+#sheet .ok, #sheet .ok * { fill: #5f8700 !important; stroke: #5f8700 !important; }
+#sheet .miss, #sheet .miss * { fill: #dc322f !important; stroke: #dc322f !important; }
+#sheet .oops, #sheet .oops * { fill: #dc322f !important; stroke: #dc322f !important; }
+button.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+@media print {
+  #sheet .now, #sheet .now *, #sheet .ok, #sheet .ok *, #sheet .miss, #sheet .miss * {
+    fill: #000 !important; stroke: #000 !important;
+  }
+  .no-print, #empty, #framed { display: none !important; }
+  main { padding: 0; }
+  #sheet { border: 0; max-width: none; }
+  :root { background: #fff; }
+}

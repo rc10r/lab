@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Ce que coûtent les retraites versées aux retraités qui gagnent déjà bien leur vie sans elles.">
+<title>Retraites et hauts revenus</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday explainer for the public, loud and clear
+   IDEA a bill: for each level of income earned without the pension, what the pensions paid on top cost each year
+   PICTURE a staircase of bars, one per income threshold, the chosen one lit in pink, driven by a slider
+   COLOUR hot pink hero, white ground, cobalt blue pension, mint other income, yellow highlight
+   TYPE Archivo wide 800 display + Archivo text
+   LAYOUT laptop: hero title+slider left, the bill figures right, staircase full width below; phone: title, figures, slider, staircase */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f1c);--ink:light-dark(#111118,#f2f2f7);--mute:light-dark(#55556a,#a9a9bd);--panel:light-dark(#f2f3ff,#1a1c33);--line:light-dark(#dcdcea,#2c2e4a);--pink:#ff2e63;--hot:#ff2e63;--hotink:#14070b;--sun:#ffe11a;--blue:light-dark(#2340ff,#6b80ff);--mint:light-dark(#10b981,#34d399);--quiet:light-dark(#c9cbe8,#3a3d63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,56px)}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:18px}
+h3{font-size:20px}
+p{margin:0 0 12px;max-width:68ch}
+.hero{background:var(--hot);color:var(--hotink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.6rem)}
+.hero .wrap{display:grid;gap:28px}
+@media(min-width:900px){.hero .wrap{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:end}}
+.lede{font-size:18px;margin-top:14px}
+.ctl{margin-top:22px;background:#fff;color:#111118;border:2px solid var(--hotink);border-radius:14px;padding:14px 16px}
+.ctl label{display:flex;justify-content:space-between;gap:12px;font-weight:700;flex-wrap:wrap}
+.ctl output{font-stretch:112%;font-weight:800;white-space:nowrap}
+input[type=range]{width:100%;margin:14px 0 6px;accent-color:var(--hot);height:28px}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+.presets button{font:inherit;font-size:14px;border:2px solid #111118;background:transparent;color:#111118;border-radius:99px;padding:6px 12px;cursor:pointer;min-height:40px}
+.presets button:hover,.presets button[aria-pressed=true]{background:#111118;color:var(--sun)}
+.note{font-size:14px;color:#44444f;margin:10px 0 0}
+.bill{background:#fff;color:#111118;border-radius:16px;padding:20px;border:2px solid var(--hotink);box-shadow:8px 8px 0 var(--sun)}
+.bill .lbl{font-size:15px;font-weight:700}
+.bill .total{font-stretch:112%;font-weight:800;font-size:clamp(58px,9vw,104px);line-height:1;margin:6px 0 4px;white-space:nowrap}
+.bill dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;margin:16px 0 0;padding-top:14px;border-top:2px dashed #c5c5d3}
+.bill dt{font-size:15px}
+.bill dd{margin:0;font-weight:800;font-stretch:112%;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.small{font-size:14px;color:var(--mute)}
+.stair{display:grid;gap:6px;margin-top:8px}
+.st{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:12px;align-items:center;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:4px 6px;border-radius:8px;cursor:pointer}
+.st:hover{background:var(--panel)}
+.st i{display:block;height:24px;border-radius:5px;background:var(--quiet);transition:background .2s}
+.st.on i{background:var(--pink)}
+.st.part i{background:color-mix(in srgb,var(--pink) 45%,var(--quiet))}
+.st.on{background:var(--panel)}
+.st b{font-stretch:112%;white-space:nowrap}
+.st .lb small{display:block;font-size:13px;color:var(--mute);white-space:nowrap}
+.st span{white-space:nowrap;font-size:15px}
+.st em{font-style:normal;color:var(--mute);font-size:14px;margin-left:6px}
+.who{display:grid;gap:28px}
+@media(min-width:900px){.who{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}}
+.stack{display:flex;height:64px;border-radius:10px;overflow:hidden}
+.stack div{display:flex;align-items:center;padding:0 12px;color:#fff;font-weight:800;font-stretch:112%;white-space:nowrap;overflow:hidden;transition:flex-grow .25s}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-top:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.cmp{display:grid;gap:10px}
+.cmp div{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr) 82px;gap:12px;align-items:center}
+.cmp i{display:block;height:26px;border-radius:5px;background:var(--quiet)}
+.cmp div:first-child i{background:var(--pink)}
+.cmp b{font-stretch:112%;white-space:nowrap;text-align:right}
+.cards{display:grid;gap:14px}
+details{border:2px solid var(--ink);border-radius:14px;background:var(--bg)}
+details[open]{box-shadow:6px 6px 0 var(--sun)}
+summary{cursor:pointer;list-style:none;padding:18px 20px;display:flex;justify-content:space-between;gap:16px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary h3{font-size:22px}
+summary span{font-size:15px;color:var(--mute);display:block;margin-top:4px}
+summary::after{content:"+";font-size:30px;font-weight:800;line-height:1;color:var(--pink)}
+details[open] summary::after{content:"−"}
+.inner{padding:0 20px 20px}
+.inner ul,.inner ol{margin:0 0 12px;padding-left:20px}
+.inner li{margin-bottom:6px;max-width:72ch}
+a{color:var(--blue)}
+.why{background:#2340ff;color:#fff}
+.why .wrap{display:grid;gap:28px}
+@media(min-width:900px){.why .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.why .small{color:#cfd6ff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:16px}
+.stats b{display:block;font-stretch:112%;font-weight:800;font-size:38px;line-height:1;color:var(--sun)}
+.ratio{display:grid;gap:12px}
+.ratio div{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:12px;align-items:center}
+.ratio i{display:block;height:34px;background:var(--sun);border-radius:6px}
+.ratio b{font-stretch:112%;font-size:22px}
+.quiz{background:var(--panel)}
+.qs{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:16px;counter-reset:q}
+.q{counter-increment:q;border:2px solid var(--ink);border-radius:14px;background:var(--bg);padding:18px 20px}
+.q h3{display:flex;gap:12px;align-items:baseline}
+.q h3::before{content:counter(q);flex:none;display:inline-grid;place-items:center;width:32px;height:32px;border-radius:99px;background:var(--pink);color:#fff;font-size:17px}
+.q>.small{margin:8px 0 0 44px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:8px;margin-top:14px}
+.opts button{font:inherit;font-size:15px;font-weight:700;text-align:left;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:12px;padding:10px 14px;cursor:pointer;min-height:48px}
+.opts button:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+.opts button:disabled{cursor:default;opacity:.45}
+.opts button.ok{background:var(--mint);border-color:var(--mint);color:#06281c;opacity:1}
+.opts button.ko{background:var(--pink);border-color:var(--pink);color:#fff;opacity:1}
+.opts button small{display:block;font-weight:400;font-size:13px}
+.ans{margin-top:14px;padding-top:12px;border-top:2px dashed var(--line)}
+.ans p{margin:0 0 8px}
+.ans strong.v{color:light-dark(#047857,#34d399)}.ans strong.x{color:light-dark(#d1144a,#ff5c85)}
+.score{margin-top:22px;background:#fff;color:#111118;border:2px solid #111118;border-radius:16px;padding:20px;box-shadow:8px 8px 0 var(--sun);display:grid;gap:10px;justify-items:start}
+.score b{font-stretch:112%;font-weight:800;font-size:clamp(44px,7vw,72px);line-height:1}
+.score p{margin:0}
+.score button{font:inherit;font-size:15px;font-weight:700;border:2px solid #111118;background:#111118;color:var(--sun);border-radius:99px;padding:8px 16px;cursor:pointer;min-height:44px}
+footer{border-top:1px solid var(--line)}
+@media(max-width:600px){.q>.small{margin-left:0}.st{grid-template-columns:132px minmax(0,1fr);}.st span{grid-column:1/-1;font-size:14px}.cmp div{grid-template-columns:minmax(0,1fr) 72px}.cmp i{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){.st i,.stack div{transition:none}}
+</style>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>Ce que coûtent les retraites de ceux qui gagnent déjà bien leur vie sans elles</h1>
+      <p class="lede">Certains retraités ont, en dehors de leur pension, des revenus élevés : loyers, dividendes, placements, salaire du conjoint. Choisissez un niveau de revenu, et voyez combien coûtent chaque année les pensions qui leur sont versées en plus.</p>
+      <div class="ctl">
+        <label for="seuil">Revenus hors retraite supérieurs à <output id="seuilOut">5 300 € / mois</output></label>
+        <input id="seuil" type="range" min="3000" max="15000" step="100" value="5300" aria-describedby="seuilNote">
+        <div class="presets">
+          <button type="button" data-v="3000">3 000 €</button>
+          <button type="button" data-v="5300" aria-pressed="true">Salaire de 80 000 € brut</button>
+          <button type="button" data-v="10000">10 000 €</button>
+        </div>
+        <p class="note" id="seuilNote">Par personne, avant impôt sur le revenu, foyer ramené à une personne (un couple compte pour 1,5). 80 000 € brut par an ≈ 5 300 € net par mois avant impôt.</p>
+      </div>
+    </div>
+    <div class="bill" aria-live="polite">
+      <div class="lbl">Pensions versées chaque année à ces retraités</div>
+      <div class="total" id="gross">13 Md€</div>
+      <div class="small" style="color:#55556a">brut, versé par les régimes de retraite</div>
+      <dl>
+        <dt>Même sans leur retraite, ils sont dans le</dt><dd id="rank">top 9 %</dd>
+        <dt>Retraités concernés</dt><dd id="nb">0,3 M</dd>
+        <dt>Leur pension moyenne</dt><dd id="pen">3 300 € brut / mois</dd>
+        <dt>Leurs revenus hors retraite</dt><dd id="oth">10 500 € / mois</dd>
+        <dt>Économie réelle si on les supprimait</dt><dd id="net">7 Md€</dd>
+      </dl>
+      <p class="small" style="color:#55556a;margin:12px 0 0">L'économie est plus faible que le montant versé : sur ces pensions, les retraités paient aujourd'hui 40 à 50 % d'impôt sur le revenu et de CSG, que l'État perdrait.</p>
+    </div>
+  </div>
+</header>
+
+<section class="band quiz" aria-labelledby="quizTitle">
+  <div class="wrap">
+    <h2 id="quizTitle">Testez vos intuitions</h2>
+    <p>Trois questions autour d'un même seuil : 5 000 € par mois. Choisissez la réponse la plus proche ; la bonne réponse s'affiche aussitôt. Rien n'est enregistré : recharger la page remet le quiz à zéro.</p>
+    <ol class="qs" id="qs">
+      <li class="q" data-ok="2">
+        <h3>Une personne seule gagne 5 000 € net par mois. Parmi quelle part des Français les plus aisés se trouve-t-elle ?</h3>
+        <p class="small">5 000 € net, c'est-à-dire après cotisations sociales mais avant impôt sur le revenu. En brut, cela fait environ 6 300 € par mois, soit à peu près 75 000 € par an pour un cadre.</p>
+        <div class="opts" role="group" aria-label="Réponses à la question 1">
+          <button type="button">Les 50 % les plus aisés</button>
+          <button type="button">Les 25 % les plus aisés</button>
+          <button type="button">Les 10 % les plus aisés</button>
+          <button type="button">Les 1 % les plus aisés</button>
+        </div>
+        <div class="ans" aria-live="polite" hidden></div>
+      </li>
+      <li class="q" data-ok="1">
+        <h3>Combien de retraités ont plus de 5 000 € par mois de revenus sans compter leur retraite ?</h3>
+        <p class="small">Revenus hors pension : loyers, dividendes, placements, salaire d'un conjoint encore actif. Comptés par personne, comme à la question 1. La France compte près de 17 millions de retraités.</p>
+        <div class="opts" role="group" aria-label="Réponses à la question 2">
+          <button type="button">≈ 30 000</button>
+          <button type="button">≈ 330 000</button>
+          <button type="button">≈ 1,5 million</button>
+          <button type="button">≈ 4 millions</button>
+        </div>
+        <div class="ans" aria-live="polite" hidden></div>
+      </li>
+      <li class="q" data-ok="1">
+        <h3>Combien leur verse-t-on de pensions chaque année ?</h3>
+        <p class="small">Pensions brutes versées par les régimes de retraite à ces retraités, comparées aux 370 Md€ de pensions versées chaque année à l'ensemble des retraités.</p>
+        <div class="opts" role="group" aria-label="Réponses à la question 3">
+          <button type="button">≈ 1 Md€<small>0,3 % des pensions</small></button>
+          <button type="button">≈ 13 Md€<small>3,5 % des pensions</small></button>
+          <button type="button">≈ 50 Md€<small>13 % des pensions</small></button>
+          <button type="button">≈ 120 Md€<small>30 % des pensions</small></button>
+        </div>
+        <div class="ans" aria-live="polite" hidden></div>
+      </li>
+    </ol>
+    <div class="score" id="score" aria-live="polite" hidden>
+      <div class="small" style="color:#55556a;font-weight:700">Votre score</div>
+      <b id="scoreVal">0 / 3</b>
+      <p id="scoreMsg"></p>
+      <button type="button" id="quizReset">Recommencer</button>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Où se trouve l'argent, tranche par tranche</h2>
+    <p>Chaque barre donne le coût annuel des pensions versées aux retraités dont les revenus hors retraite se situent dans la tranche. Les tranches en rose sont celles comptées dans le total ci-dessus ; celle qui contient le seuil n'est comptée qu'en partie. Cliquez sur une tranche pour placer le seuil à son début.</p>
+    <div class="stair" id="stair"></div>
+    <p class="small" style="margin-top:12px">Le « top » situe ces revenus hors retraite dans l'ensemble de la population française, classée par revenu avant impôt et par personne (Insee, données 2021 actualisées à 2025, approximatif). Exemple : au-dessus de 10 000 € par mois, ces retraités font partie, même sans compter leur pension, des 1,5 % de Français les plus aisés.</p>
+    <p class="small">Coûts estimés à partir des données DREES 2022, actualisées en 2025. Marge d'environ ±30 %.</p>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap who">
+    <div>
+      <h2>Le retraité type au-dessus du seuil</h2>
+      <p id="whoText">En moyenne, ses revenus hors retraite représentent déjà plus de trois fois sa pension.</p>
+      <p class="small">Revenus par personne, avant impôt. Les autres revenus mêlent, à parts à peu près égales en moyenne, revenus du patrimoine et salaires d'un membre du foyer encore actif (DREES).</p>
+    </div>
+    <div>
+      <div class="stack" id="stack" role="img" aria-label="Revenus hors retraite et pension du retraité type"></div>
+      <div class="legend"><span><i style="background:var(--mint)"></i>Revenus hors retraite</span><span><i style="background:var(--blue)"></i>Pension brute</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band why">
+  <div class="wrap">
+    <div>
+      <h2>Pourquoi poser la question</h2>
+      <div class="stats">
+        <div><b>14,1 %</b>du PIB part dans les retraites en 2025, l'un des niveaux les plus élevés d'Europe.</div>
+        <div><b>−5,1 Md€</b>de déficit en 2025, et −2,4 % du PIB projetés en 2070 dans le scénario de référence.</div>
+        <div><b>≈ 100 %</b>Le niveau de vie moyen des retraités égale celui de l'ensemble des Français (2 473 € contre 2 468 € par mois en 2023).</div>
+      </div>
+      <p class="small" style="margin-top:16px">Source : Conseil d'orientation des retraites, rapport annuel 2026.</p>
+    </div>
+    <div>
+      <h3 style="margin-bottom:14px">Actifs de 20 à 64 ans pour une personne de 65 ans ou plus</h3>
+      <div class="ratio">
+        <div><span>2009</span><i style="width:100%"></i><b>3,6</b></div>
+        <div><span>2025</span><i style="width:69%"></i><b>2,5</b></div>
+        <div><span>2070</span><i style="width:45%"></i><b>1,6</b></div>
+      </div>
+      <p style="margin-top:16px">Dans un système par répartition, les actifs d'aujourd'hui paient les pensions d'aujourd'hui. Moins d'actifs par retraité, c'est une charge plus lourde pour chacun. La question devient : qui doit porter l'effort ?</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Pour situer ces montants</h2>
+    <div class="cmp" id="cmp"></div>
+    <p class="small" style="margin-top:12px">Les trois dernières lignes sont des économies nettes déjà chiffrées pour d'autres mesures visant les retraités. Sources : COR, rapport annuel 2026 (déficit) ; IPP, horizon 2027 (désindexation, CSG) ; Cour des comptes citée par l'OFCE, 2025 (abattement) ; DREES (masse des pensions, 2023).</p>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Comprendre en détail</h2>
+    <p class="small">Cliquez sur une carte pour l'ouvrir.</p>
+    <div class="cards">
+      <details>
+        <summary><div><h3>Le calcul</h3><span>Comment on passe des statistiques publiques au chiffre affiché</span></div></summary>
+        <div class="inner">
+          <ol>
+            <li>La DREES compte 2,88 millions de retraités dont le niveau de vie dépasse 2 940 € par mois (moyenne 4 470 €, médiane 3 610 €, données 2022).</li>
+            <li>On reconstitue leur répartition avec une courbe en deux morceaux qui respecte ces trois chiffres et les 10 % de retraités au-dessus de 3 530 €.</li>
+            <li>Pour ce groupe, la DREES indique que les pensions font environ 53 % des revenus avant impôt. On suppose que cette part baisse quand le revenu monte, et qu'elle varie beaucoup d'un ménage à l'autre.</li>
+            <li>Pour chaque retraité, on sépare pension et revenus hors retraite, puis on garde ceux dont les revenus hors retraite dépassent le seuil.</li>
+            <li>On additionne leurs pensions sur un an, en actualisant 2022 → 2025 au rythme des pensions (+10 %) et des effectifs (+3 %).</li>
+          </ol>
+          <p>L'économie réelle retire du montant versé l'impôt sur le revenu et la CSG que ces retraités paient aujourd'hui sur leur pension (39 à 50 % sur la dernière tranche de leurs revenus), et que l'État perdrait.</p>
+          <p>Faire varier les hypothèses de répartition change le résultat d'environ 10 % ; l'incertitude d'ensemble reste d'environ ±30 %.</p>
+        </div>
+      </details>
+      <details>
+        <summary><div><h3>Ce que ces chiffres ne disent pas</h3><span>Les limites à garder en tête</span></div></summary>
+        <div class="inner">
+          <ul>
+            <li><strong>Une estimation, pas un comptage.</strong> Les données individuelles qui croisent pensions et autres revenus ne sont pas publiques.</li>
+            <li><strong>Le revenu est celui du foyer.</strong> Une retraitée dont le mari est encore cadre compte comme ayant de hauts revenus hors retraite.</li>
+            <li><strong>Sous 3 000 €</strong>, le modèle ne couvre plus assez de retraités pour être fiable ; c'est pourquoi le curseur commence là.</li>
+            <li><strong>Revenus du patrimoine sous-estimés</strong> : une partie échappe aux déclarations fiscales (assurance-vie non rachetée, plus-values latentes).</li>
+            <li><strong>Hors champ</strong> : retraités vivant à l'étranger, en outre-mer ou en établissement.</li>
+            <li><strong>Coût n'est pas économie.</strong> Supprimer ces pensions ne rapporterait que l'économie réelle affichée, environ la moitié du montant versé, puisque l'État perdrait l'impôt et la CSG qu'elles rapportent.</li>
+            <li><strong>Les comportements changeraient.</strong> Avec une pension qui disparaît au-delà d'un seuil de revenus, les ménages réorganiseraient les leurs : revenus laissés dans l'assurance-vie ou une société, dividendes reportés, arrêt du cumul emploi-retraite, départ à l'étranger. Une perte de 20 à 30 % du rendement attendu est plausible.</li>
+            <li><strong>L'Agirc-Arrco</strong>, qui verse l'essentiel des pensions des cadres, est gérée par les partenaires sociaux : l'État ne la pilote pas directement, et une économie sur ces pensions ne reviendrait pas à son budget.</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary><div><h3>Qui serait concerné</h3><span>Ce que ça voudrait dire pour les personnes</span></div></summary>
+        <div class="inner">
+          <ul>
+            <li>Au seuil de 5 300 €, environ 300 000 retraités : ils gagnent déjà, sans leur retraite, plus qu'un salarié à 80 000 € brut par an.</li>
+            <li>Typiquement, d'anciens cadres supérieurs ou indépendants propriétaires, avec des revenus du patrimoine importants, ou un foyer où le conjoint travaille encore.</li>
+            <li>Un retraité qui ne vit que de sa pension n'est jamais concerné, quel que soit le montant de celle-ci : seuls comptent les revenus hors retraite.</li>
+            <li>Si leur pension était supprimée, ils garderaient au minimum le niveau de revenus du seuil. Mais ils perdraient environ 3 300 € brut par mois pour lesquels ils ont cotisé toute leur carrière.</li>
+            <li>Une pension pourrait être supprimée à cause du salaire ou du patrimoine du conjoint : un droit acquis individuellement dépendrait alors du foyer.</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary><div><h3>La question légale</h3><span>Pourquoi ce changement serait très difficile dans le cadre actuel</span></div></summary>
+        <div class="inner">
+          <p><strong>Une prestation acquise, pas une aide.</strong> Les pensions de retraite sont la contrepartie de cotisations versées pendant toute une carrière. Les supprimer en fonction des autres revenus reviendrait à transformer un droit contributif en prestation sous condition de ressources.</p>
+          <p><strong>L'égalité devant la loi.</strong> Deux retraités ayant cotisé autant seraient traités différemment selon leur patrimoine ou le salaire de leur conjoint, et différemment d'actifs au même niveau de revenus. Le Conseil constitutionnel contrôle de près ces différences.</p>
+          <p><strong>Le caractère confiscatoire.</strong> Retirer toute la pension au-delà d'un seuil revient à prélever cette part à 100 %. En 2012, le Conseil constitutionnel a censuré un taux d'environ 75 % sur les retraites chapeau, jugé confiscatoire.</p>
+          <p><strong>La protection des biens en Europe.</strong> La Convention européenne des droits de l'homme protège les pensions comme des biens. La Cour européenne admet des baisses proportionnées et justifiées par l'intérêt général, pas la suppression totale d'une pension déjà acquise.</p>
+          <p><strong>Des régimes que l'État ne pilote pas seul.</strong> L'Agirc-Arrco, qui verse l'essentiel des pensions des cadres, dépend d'accords entre syndicats et patronat.</p>
+          <p><strong>Des variantes plus solides juridiquement</strong> : une contribution progressive sur les hauts revenus des retraités, une sous-indexation des pensions au-delà d'un seuil, ou une baisse partielle plutôt qu'une suppression.</p>
+          <p class="small">Section à approfondir.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap small">
+    <p>Sources : <a href="https://drees.solidarites-sante.gouv.fr/sites/default/files/2025-07/Fiche%2009%20-%20Le%20niveau%20de%20vie%20des%20retrait%C3%A9s.pdf">DREES, Le niveau de vie des retraités, 2025</a> · <a href="https://www.insee.fr/fr/statistiques/7941389?sommaire=7941491">Insee, Très hauts revenus, 2024</a> · <a href="https://www.cor-retraites.fr/sites/default/files/2026-06/Synth%C3%A8se_RA_2026.pdf">COR, rapport annuel 2026</a> · <a href="https://www.ofce.sciences-po.fr/blog2024/fr/2025/20250109_PM/">OFCE, abattement de 10 %, 2025</a> · <a href="https://placement.meilleurtaux.com/retraite/actualites/2026-octobre/retraites-3-pistes-deconomies-et-leurs-effets-en-2027.html">IPP via Meilleurtaux, 2026</a></p>
+    <p>Exercice de réflexion, décembre 2026. Estimations, pas une évaluation officielle.</p>
+  </div>
+</footer>
+
+<script>
+{
+const N8=2.883e6,D8=2940,D9=3530,A1=3.38,A2=2.7,GROW=1.10,HEAD=1.03,UC=.85,CAP=5000,M=8000;
+const Z=[-1.59,-0.97,-0.59,-0.28,0,0.28,0.59,0.97,1.59],SD=.18,MA=.67,MB=.32;
+const fr=n=>Math.round(n).toLocaleString('fr-FR');
+const md=v=>(v/1e9).toLocaleString('fr-FR',{maximumFractionDigits:v<1e10?1:0})+' Md€';
+const W=N8*HEAD/(M*Z.length),P=[],O=[];
+const p1=1-Math.pow(D8/D9,A1);
+for(let i=0;i<M;i++){
+  const u=(i+.5)/M;
+  const x=u<p1?D8*Math.pow(1-u,-1/A1):D9*Math.pow((1-u)/(1-p1),-1/A2);
+  const k=Math.min(1,(x-D8)/6000),y=x/(1-(.15+.10*k)),m=MA-MB*k;
+  for(const z of Z){const s=Math.min(.97,Math.max(.05,m+SD*z));const pg=Math.min(s*y,CAP);P.push(pg*GROW);O.push((y-pg)*GROW)}
+}
+function calc(N){
+  let n=0,g=0,net=0,o=0;
+  for(let j=0;j<P.length;j++){if(O[j]<=N)continue;n+=W;g+=P[j];o+=O[j];net+=P[j]*(1-(O[j]<7000?.391:.501))}
+  return{n,gross:g*W*UC*12,net:net*W*UC*12,pen:n?g*W*UC/n:0,oth:n?o*W/n:0};
+}
+const cuts=[3000,4000,5000,6000,7000,8000,9000,10000,15000,Infinity];
+const bands=cuts.slice(0,-1).map((lo,i)=>{const hi=cuts[i+1],a=calc(lo),b=hi===Infinity?{n:0,gross:0}:calc(hi);return{lo,hi,n:a.n-b.n,gross:a.gross-b.gross}});
+const top=Math.max(...bands.map(b=>b.gross));
+const lab=b=>b.hi===Infinity?`Plus de ${fr(b.lo)} €`:`${fr(b.lo/1000)} à ${fr(b.hi/1000)} k€`;
+const erf=x=>{const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y};
+function topPct(N){const a=N*12/1.13;if(a<50140)return 50*(1-erf(Math.log(a/24800)/.549/Math.SQRT2));if(a<121370)return 10*Math.pow(a/50140,-2.605);return Math.pow(a/121370,-2.285)}
+const pf=p=>(p>=5?Math.round(p):Math.round(p*10)/10).toLocaleString('fr-FR')+' %';
+const rng=b=>b.hi===Infinity?`top ${pf(topPct(b.lo))}`:`top ${pf(topPct(b.hi)).replace(' %','')} à ${pf(topPct(b.lo))}`;
+const stair=document.getElementById('stair'),s=document.getElementById('seuil'),btns=[...document.querySelectorAll('.presets button')];
+stair.innerHTML=bands.map(r=>`<button type="button" class="st" data-v="${r.lo}"><div class="lb"><b>${lab(r)}</b><small>${rng(r)}</small></div><i style="width:${r.gross/top*100}%"></i><span>${md(r.gross)}<em>${fr(Math.round(r.n/1000)*1000)} retraités</em></span></button>`).join('');
+const rows=[...stair.children];
+function update(){
+  const N=+s.value,r=calc(N);
+  document.getElementById('seuilOut').textContent=fr(N)+' € / mois';
+  document.getElementById('gross').textContent=md(r.gross);
+  document.getElementById('rank').textContent='top '+pf(topPct(N));
+  document.getElementById('net').textContent=md(r.net);
+  document.getElementById('nb').textContent=r.n>=1e5?(r.n/1e6).toLocaleString('fr-FR',{maximumFractionDigits:2})+' M':fr(Math.round(r.n/1000)*1000);
+  document.getElementById('pen').textContent=fr(Math.round(r.pen/10)*10)+' € brut / mois';
+  document.getElementById('oth').textContent=fr(Math.round(r.oth/100)*100)+' € / mois';
+  const ratio=r.oth/r.pen;
+  document.getElementById('whoText').textContent=`En moyenne, ses revenus hors retraite atteignent ${fr(Math.round(r.oth/100)*100)} € par mois, soit ${ratio.toLocaleString('fr-FR',{maximumFractionDigits:1})} fois sa pension de ${fr(Math.round(r.pen/10)*10)} € brut.`;
+  document.getElementById('stack').innerHTML=`<div style="flex-grow:${r.oth};background:var(--mint)">${fr(Math.round(r.oth/100)*100)} €</div><div style="flex-grow:${r.pen};background:var(--blue)">${fr(Math.round(r.pen/10)*10)} €</div>`;
+  rows.forEach((b,i)=>{const t=bands[i];b.classList.toggle('on',t.lo>=N);b.classList.toggle('part',t.lo<N&&t.hi>N)});
+  btns.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===N)));
+  const cmp=[['Pensions de ces retraités (brut)',r.gross/1e9],['Déficit du système de retraite en 2025',5.1],['Désindexation des pensions pendant un an',5.5],['Fin de l\'abattement fiscal de 10 % sur les pensions',4.5],['Alignement partiel de la CSG des retraités',4.2]];
+  const mx=Math.max(...cmp.map(c=>c[1]));
+  document.getElementById('cmp').innerHTML=cmp.map(([l,v])=>`<div><span>${l}</span><i style="width:${v/mx*100}%"></i><b>${v.toLocaleString('fr-FR',{maximumFractionDigits:1})} Md€</b></div>`).join('')+`<p class="small" style="margin:6px 0 0">Ces pensions représentent environ ${(r.gross/1e9/370*100).toLocaleString('fr-FR',{maximumFractionDigits:1})} % des 370 Md€ de pensions versées chaque année.</p>`;
+}
+s.addEventListener('input',update);
+btns.forEach(b=>b.addEventListener('click',()=>{s.value=b.dataset.v;update()}));
+rows.forEach(b=>b.addEventListener('click',()=>{s.value=b.dataset.v;update()}));
+update();
+
+// Quiz: answers computed from the same model at 5 000 €/month; nothing is stored
+const Q5=calc(5000),RET=17e6,MED=24800*1.13/12;
+const qn=n=>fr(Math.round(n/1e4)*1e4);
+const expl=[
+  `Environ le top ${pf(topPct(5000))} : avec 5 000 € net par mois, une personne seule gagne plus que ${fr(100-Math.round(topPct(5000)))} % des Français. Le revenu médian tourne autour de ${fr(Math.round(MED/100)*100)} € par mois et par personne. Pour un couple, il faut environ 7 500 € à deux pour être au même rang.`,
+  `Environ ${qn(Q5.n)} retraités, soit à peu près ${fr(Math.round(Q5.n/RET*100))} % des retraités. Les revenus étant comptés par personne, pour un couple de retraités cela veut dire plus de 7 500 € par mois en dehors des pensions.`,
+  `Environ ${md(Q5.gross)} par an, soit ${(Q5.gross/1e9/370*100).toLocaleString('fr-FR',{maximumFractionDigits:1})} % des 370 Md€ de pensions. Les supprimer ne rapporterait pourtant qu'environ ${md(Q5.net)} : l'État perdrait l'impôt sur le revenu et la CSG (40 à 50 %) payés aujourd'hui sur ces pensions. Pour comparer, le déficit des retraites était de 5,1 Md€ en 2025.`
+];
+const qs=[...document.querySelectorAll('#qs .q')],score=document.getElementById('score');
+const msgs=['Ces ordres de grandeur surprennent la plupart des gens. La suite de la page les détaille.','Ces ordres de grandeur surprennent souvent. La suite de la page les détaille.','Presque. La suite de la page montre où se trouve l\'argent, tranche par tranche.','Sans faute. La suite de la page détaille ces chiffres, tranche par tranche.'];
+function quizDone(){
+  const done=qs.filter(q=>q.dataset.got);
+  if(done.length<qs.length)return;
+  const pts=done.filter(q=>q.dataset.got==='1').length;
+  document.getElementById('scoreVal').textContent=`${pts} / ${qs.length}`;
+  document.getElementById('scoreMsg').textContent=msgs[pts];
+  score.hidden=false;
+}
+qs.forEach((q,i)=>{
+  const opts=[...q.querySelectorAll('.opts button')],ans=q.querySelector('.ans'),ok=+q.dataset.ok;
+  opts.forEach((b,j)=>b.addEventListener('click',()=>{
+    const good=j===ok;
+    opts.forEach((o,k)=>{o.disabled=true;if(k===ok)o.classList.add('ok');else if(k===j)o.classList.add('ko')});
+    ans.innerHTML=`<p><strong class="${good?'v':'x'}">${good?'Bonne réponse.':'Pas tout à fait.'}</strong> ${expl[i]}</p>`;
+    ans.hidden=false;
+    q.dataset.got=good?'1':'0';
+    quizDone();
+  }));
+});
+document.getElementById('quizReset').addEventListener('click',()=>{
+  qs.forEach(q=>{delete q.dataset.got;q.querySelector('.ans').hidden=true;q.querySelectorAll('.opts button').forEach(o=>{o.disabled=false;o.classList.remove('ok','ko')})});
+  score.hidden=true;
+  qs[0].querySelector('button').focus({preventScroll:true});
+  qs[0].closest('section').scrollIntoView({behavior:'smooth',block:'start'});
+});
+}
+</script>
+
+</html>

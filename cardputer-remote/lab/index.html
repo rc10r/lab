@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A universal remote on a Cardputer, built with Claude in a few hours of my weekend — Romain Champourlier</title>
+<meta name="description" content="How a pocket ESP32 computer replaced our Logitech Harmony: IR activities, Apple Home, a phone remote served by the device, and what building it with Claude was like. With the two interfaces to try in the page.">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,700&display=swap">
+<!--
+  Lab entry for rchampourlier.com (synced there by its scripts/sync-lab.sh, with the two interfaces it embeds:
+  device/ = docs/ui-mock/index.html, remote/ = web/index.html + web/mock/sim.js). Same look as the site's style.css.
+-->
+<style>
+:root {
+  --bg: #f6f3ea; --ink: #16140f; --muted: #5f5b52; --rule: #dcd7ca; --rule-strong: #16140f; --accent: #a3401c; --wash: #efeadd;
+  --serif: "Source Serif 4", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #17150f; --ink: #eeeadf; --muted: #a7a194; --rule: #343027; --rule-strong: #eeeadf; --accent: #e0835c; --wash: #1f1c15 }
+}
+*, *::before, *::after { box-sizing: border-box }
+html { -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 1rem; line-height: 1.6; -webkit-font-smoothing: antialiased }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .18em }
+a:hover { color: var(--accent) }
+.page { max-width: 44rem; margin: 0 auto; padding: 2rem 1rem 4rem }
+.name { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; border-bottom: 1.5px solid var(--rule-strong);
+  font-size: .875rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent) }
+.name a { text-decoration: none }
+.date, .label { font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted) }
+header { padding: 2rem 0 1.5rem; border-bottom: 1px solid var(--rule) }
+h1, h2 { font-family: var(--serif); font-weight: 700; letter-spacing: -.01em; line-height: 1.15; margin: 0 }
+h1 { font-size: 2rem; margin-top: .5rem }
+h2 { font-size: 1.5rem; margin-bottom: .75rem }
+.lede { margin: 1rem 0 0; font-size: 1.125rem; color: var(--muted) }
+section { padding: 2rem 0; border-bottom: 1px solid var(--rule) }
+p { margin: 0 0 1rem }
+section > :last-child { margin-bottom: 0 }
+ul { margin: 0 0 1rem; padding-left: 1.2rem }
+li { margin-bottom: .4rem }
+code { font-family: var(--mono); font-size: .875em; background: var(--wash); padding: .05em .3em; border-radius: 3px }
+strong { font-weight: 600 }
+
+/* a ledger: what the job was, and what actually happened */
+.ledger { margin: 1.25rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule) }
+.ledger li { margin: 0; padding: 1rem 0; border-bottom: 1px solid var(--rule); display: grid; gap: .25rem 1.5rem }
+.ledger li:last-child { border-bottom: 0; padding-bottom: 0 }
+.ledger b { font-weight: 600 }
+.ledger p { margin: 0; color: var(--muted) }
+.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; margin: 1.25rem 0 0; background: var(--rule); border-block: 1px solid var(--rule) }
+.facts div { background: var(--bg); padding: .75rem .5rem .75rem 0 }
+.facts b { display: block; font-family: var(--serif); font-size: 1.5rem; line-height: 1.2 }
+.facts span { color: var(--muted); font-size: .875rem }
+
+/* a print left on the page: white border, soft shadow, large corners, slightly askew */
+.photo { margin: 2.5rem 0 .5rem }
+.photo img { display: block; width: 100%; height: auto; border: 8px solid #fbfaf6; border-radius: 22px; transform: rotate(-1.2deg);
+  box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 14px 34px rgba(0,0,0,.22) }
+.photo figcaption { margin-top: 1.1rem; color: var(--muted); font-size: .875rem; text-align: center }
+@media (prefers-color-scheme: dark) { .photo img { border-color: #2a261d } }
+@media (prefers-reduced-motion: no-preference) { .photo img { transition: transform .3s ease } .photo img:hover { transform: rotate(0) scale(1.01) } }
+
+/* the two interfaces */
+.demo { margin: 1.5rem 0 0 }
+.demo figcaption { margin-top: .75rem; color: var(--muted); font-size: .875rem }
+.demo iframe { display: block; border: 0; width: 100%; background: none }
+#device { height: 640px }
+.phonewrap { display: grid; gap: 1.5rem; align-items: start }
+.phone { --k: .8; width: calc(390px * var(--k) + 20px); height: calc(844px * var(--k) + 20px); border-radius: calc(48px * var(--k));
+  border: 10px solid #111; background: #111; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.2); margin: 0 auto }
+.phone iframe { width: 390px; height: 844px; transform: scale(var(--k)); transform-origin: 0 0; background: #1c1714 }
+.try { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 1rem }
+.try button { font: inherit; font-size: .875rem; color: inherit; background: none; border: 1px solid var(--rule-strong); border-radius: 2px; padding: .4rem .7rem; cursor: pointer }
+.try button:hover { color: var(--accent); border-color: var(--accent) }
+.try button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+footer { padding-top: 1.5rem; color: var(--muted); font-size: .875rem }
+
+@media (min-width: 640px) {
+  .page { padding: 4rem 1.5rem 6rem }
+  h1 { font-size: 2.75rem }
+  h2 { font-size: 1.75rem }
+  .ledger li { grid-template-columns: 14rem 1fr }
+  .facts { grid-template-columns: repeat(4, 1fr) }
+  .phonewrap { grid-template-columns: auto 1fr }
+  .phone { margin: 0 }
+}
+@media (min-width: 900px) { .wide { margin-left: -6rem; margin-right: -6rem } }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="name"><a href="/">Romain Champourlier</a><span>Lab</span></div>
+
+  <header>
+    <time class="date" datetime="2026-11-23">23 Nov 2026</time>
+    <h1>A universal remote on a Cardputer, built with Claude in a few hours of my weekend</h1>
+    <p class="lede">Our living room ran on a Logitech Harmony 555, and the website it needs to be reprogrammed is gone. So I
+      replaced it with a pocket computer, its infrared LED and about 2,300 lines of code I mostly didn't type.
+      Both interfaces are in this page: try them.</p>
+  </header>
+
+  <figure class="photo">
+    <img src="cardputer.webp" width="1504" height="1052" alt="Our Cardputer ADV seen from above, plugged in by USB: a white, card-sized computer with a small colour screen above a 56-key keyboard. The screen shows the remote's device list, sideways.">
+    <figcaption>Our Cardputer ADV during an early test. The device list is sideways: the screen rotation was one of the
+      things to learn.</figcaption>
+  </figure>
+
+  <section>
+    <h2>What it does</h2>
+    <p>The <a href="https://docs.m5stack.com/en/products/sku/K152" target="_blank" rel="noopener noreferrer">M5Stack Cardputer ADV</a>
+      is an ESP32-S3 with a tiny keyboard, a 240 × 135 screen, Wi-Fi and an infrared LED. Ours
+      drives five devices that only understand infrared: a Philips TV, a Harman Kardon amplifier, an LG Blu-ray player, an
+      Apple TV and a no-name HDMI switch.</p>
+    <p>Like the Harmony, it works with <strong>activities</strong>. “Film · DVD” switches the TV, the amp and the player on, picks the
+      right input on the amp and on the HDMI switch, switches off what isn't needed, then sends the arrow keys to the player.
+      There are seven of them, plus “all off”. We reach them three ways:</p>
+    <ul>
+      <li><strong>The Cardputer itself</strong>, with its keyboard and screen.</li>
+      <li><strong>Apple Home</strong>: it shows up as a TV named “Salon” whose inputs are the activities, so the Home app, the
+        Control Center remote and Siri all work.</li>
+      <li><strong>A phone page served by the Cardputer</strong>, saved to the iPhone home screen like an app.</li>
+    </ul>
+    <p>Infrared goes one way: the remote never knows whether the TV really switched on. So it remembers what it
+      <em>believes</em> each device is doing, and has a “Fix” flow for when belief and reality drift apart: say what's wrong
+      (“the TV is off”), it re-sends what's needed and asks if that worked.</p>
+  </section>
+
+  <section>
+    <h2>Try the Cardputer</h2>
+    <p>This is the on-device interface, running the same activity logic against a simulated living room. Click the screen and
+      use your keyboard, or the keys under it. Start with <strong>Film</strong>, then press <strong>Space</strong> for the menu. The
+      panels show what the remote thinks against what the devices really do; use “Other remote” to make them disagree, then
+      press <strong>f</strong> to fix it.</p>
+    <figure class="demo wide">
+      <iframe id="device" src="device/?embed" title="Cardputer interface, interactive mock"></iframe>
+      <figcaption>The interface is in French and English mixed, as on the real one: activity names are ours, the rest follows
+        the device's small ASCII fonts.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Try the phone remote</h2>
+    <p>This is the exact page the Cardputer serves, talking to a simulated Cardputer instead of the real one. The page is in
+      French, as at home.</p>
+    <figure class="demo">
+      <div class="phonewrap">
+        <div class="phone" id="phone"><iframe id="remote" src="remote/?mock&amp;tab=remote" title="Phone web remote, interactive"></iframe></div>
+        <div>
+          <p class="label">Put it in a state</p>
+          <div class="try" id="try">
+            <button data-s="All off">Everything off</button>
+            <button data-s="Film DVD running">Film · DVD running</button>
+            <button data-s="Start Film Apple (macro)">Start Film · Apple TV</button>
+            <button data-s="Fix question pending">Ask a Fix question</button>
+          </div>
+          <ul>
+            <li>With everything off, the first tab offers the activities. Start one: the status icons light up as each
+              code goes out, at the pace of the real devices (the amplifier needs three seconds before it listens).</li>
+            <li>Once an activity runs, the tab becomes the remote. Volume always goes to the amplifier; hold a volume key
+              to repeat.</li>
+            <li><strong>Appareils</strong> has every single command of every device. <strong>Dépannage</strong> is the Fix flow.</li>
+          </ul>
+          <p>The whole page is one file, 10 KB once compressed, with no framework and no external request. It has to be: the
+            web server is a microcontroller with about 120 KB of free memory that is also busy being a HomeKit accessory.</p>
+        </div>
+      </div>
+    </figure>
+  </section>
+
+  <section>
+    <h2>A few hours, spread over a weekend</h2>
+    <p>I had talked the idea through with Claude over ten days, on and off: which hardware, how HomeKit models a TV, where
+      infrared codes come from. The first firmware compiled on Saturday 21 November. By Sunday night the Cardputer was paired
+      with Apple Home, every code was verified on the real devices, the Fix flow worked and the phone page was on my home
+      screen. A last sitting on Monday evening went into its design.</p>
+    <p>I did not spend the weekend on it. It took a few hours of my time in all, in short sittings, with the rest of the
+      weekend going on around them. Claude worked; I came back when there was something to look at.</p>
+    <p>Most of those hours went into <strong>testing</strong>, because infrared is the one place where Claude could not check its
+      own work. It can compile, flash the Cardputer and question it over Wi-Fi, but it cannot see whether the TV came on:
+      the signal goes one way and the board has no receiver. So at every stage, each code and each activity needed me in
+      front of the devices, pressing a key and reporting what happened.</p>
+    <div class="facts">
+      <div><b>≈1,700</b><span>lines of C++ firmware</span></div>
+      <div><b>600</b><span>lines for the phone page</span></div>
+      <div><b>250</b><span>lines of USB driver</span></div>
+      <div><b>5 → 7</b><span>devices, activities</span></div>
+    </div>
+    <p style="margin-top:1.25rem">I'm a software engineer, but microcontrollers, USB protocols and infrared timings are not my daily work.
+      Alone, in spare evenings, I would have counted this project in weeks. None of the walls below is hard for someone
+      who already knows the terrain. The point is that there are six different terrains.</p>
+  </section>
+
+  <section>
+    <h2>Where the weeks would have gone</h2>
+    <ul class="ledger">
+      <li><b>Knowing the board before touching it</b>
+        <p>The Cardputer has an infrared emitter and no receiver, so it can't learn codes. Its LED sits on the pin the serial
+          port normally uses. The screen rotation that every tutorial gives is for the previous model. I learned all three
+          from Claude reading the documentation, not from an evening of wondering why nothing happens.</p></li>
+      <li><b>Speaking HomeKit</b>
+        <p>The obvious design, a bridge exposing each device, is buggy for TVs since iOS 17 and limited to one TV. We went
+          for a single “Television” accessory whose inputs are the activities. That is a decision you normally reach after
+          building the wrong thing first.</p></li>
+      <li><b>Finding the codes</b>
+        <p>Codes for four devices came from the community's
+          <a href="https://github.com/Lucaslhm/Flipper-IRDB" target="_blank" rel="noopener noreferrer">Flipper-IRDB</a>: the exact file
+          for some, a sibling model for our old TV. Claude looked them up and wrote the table; I sat in front of the devices
+          and said which keys did something. The ones that did nothing were dropped.</p></li>
+      <li><b>The HDMI switch nobody documented</b>
+        <p>We found no code for it anywhere online, and guessing failed. I still had a USB infrared receiver from years
+          ago, the kind made for Windows Media Center PCs. macOS has no driver for it. Claude wrote one in
+          Python, in user space, following the protocol of the Linux driver, plus the decoder for the signal. I plugged the
+          dongle in, pressed the buttons of the switch's remote, and had my codes. That detour alone was a project.</p></li>
+      <li><b>Bugs with no error message</b>
+        <p>Apple Home kept showing “No response”: the Wi-Fi chip was napping between packets and dropping 40% of pings. The
+          interface froze at random: logging over USB blocks when nobody is listening. Safari stalled the page: it keeps idle
+          spare connections open, which starves a single-threaded web server. Each has a one-line fix that takes days to
+          find when you don't know where to look.</p></li>
+      <li><b>Making a phone page feel native</b>
+        <p>On the iPhone the top of the page was blurred. We reproduced it in the iOS simulator and found that iOS colours the
+          status bar from the page's plain background colour; ours only had a gradient. One CSS line.</p></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What I enjoyed most</h2>
+    <p>Two things, and neither is the code.</p>
+    <p><strong>Getting something to work, quickly.</strong> The first firmware compiled on Saturday; on Sunday the living room
+      answered. A side project usually dies in the gap between the idea and the first thing that works, because that gap
+      is filled with setup, documentation and dead ends. Here it was short enough that I never lost interest, and from then
+      on every sitting went into something I could see.</p>
+    <p><strong>Iterating on the experience and polishing the interface.</strong> Once it worked, I could spend my time on what it
+      is like to use: which screen comes first, how many taps to switch activity, what the remote should say when the TV
+      didn't obey. And then on how it looks. I never had to imagine anything. Claude first built the two mocks you
+      tried above: the real code, wired to a fake living room. Every idea was judged on a screen that behaves, not on a
+      description.</p>
+    <p>For the phone page I asked for options. I got a board with five versions of the real page side by side, all driven by
+      the same simulated Cardputer, each with its cost in bytes for the microcontroller. I picked a palette from one, the
+      gradient from another, the edge-to-edge rows from a third, and the next minute I was looking at the mix. The rest was
+      sentences like “double the space between the wheel and the row under it”, then a new icon the same way.</p>
+    <p>That loop is the real change. It isn't that the code gets typed faster. It's that the distance between having an
+      opinion and seeing it running dropped from a day to a minute, so I gave many more opinions. Polish stopped being the
+      thing you skip on a side project and became the fun part.</p>
+  </section>
+
+  <section>
+    <h2>Who did what</h2>
+    <p>Claude read the documentation, wrote the firmware, the driver, the page and the mocks, compiled, flashed the
+      Cardputer over USB, queried it over Wi-Fi to check its own work, and kept the specs up to date. I chose what to build,
+      decided every time there was a choice, and was its eyes in the living room: whatever a camera or a receiver would
+      have told it, I had to tell it. That is where a human was still the slow part, and the necessary one.</p>
+    <p>It isn't finished. A few HomeKit paths are still untested, the phone page is open to anyone on our Wi-Fi, and the
+      clip-on pod with four stronger LEDs, for more range, only exists as a schematic and a parts list. But it switches the
+      living room on.</p>
+  </section>
+
+  <footer>
+    Built with <a href="https://claude.com/claude-code" target="_blank" rel="noopener noreferrer">Claude Code</a> on an M5Stack Cardputer ADV,
+    with <a href="https://github.com/HomeSpan/HomeSpan" target="_blank" rel="noopener noreferrer">HomeSpan</a> for HomeKit.
+    <a href="/">Back to the home page</a>.
+  </footer>
+</main>
+
+<script>
+"use strict";
+// The Cardputer mock sizes itself: follow its height (same origin).
+const device = document.getElementById("device");
+device.addEventListener("load", () => {
+  const doc = device.contentDocument;
+  const fit = () => { device.style.height = doc.documentElement.scrollHeight + "px"; };
+  new ResizeObserver(fit).observe(doc.body);
+  fit();
+});
+
+// The phone: scale the 390 x 844 page to the room there is.
+const phone = document.getElementById("phone"), remote = document.getElementById("remote");
+const scale = () => phone.style.setProperty("--k", Math.min(0.8, (phone.parentElement.clientWidth - 20) / 390).toFixed(3));
+addEventListener("resize", scale); scale();
+
+// State buttons drive the simulated Cardputer inside the phone frame.
+document.getElementById("try").addEventListener("click", e => {
+  const s = e.target.dataset.s, sim = remote.contentWindow.__mockSim;
+  if (s && sim) sim.scenarios[s]();
+});
+</script>
+</body>
+</html>

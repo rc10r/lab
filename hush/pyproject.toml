@@ -1,0 +1,25 @@
+[project]
+name = "hush"
+version = "0.1.0"
+description = "Silent dictation for macOS: mouth words at the camera, get text at the cursor"
+requires-python = ">=3.11,<3.13"
+# The pins are the versions the upstream inference code was last known to run
+# with (late 2025), not the newest: mediapipe 1.x dropped the `solutions` API
+# the face detector uses, and 0.10.21 in turn needs numpy 1.x and protobuf 4.
+dependencies = [
+  "torch>=2.6,<2.10",
+  "numpy>=1.26,<2",
+  "mediapipe==0.10.21",
+  "opencv-contrib-python>=4.10,<4.12",
+  "scikit-image>=0.24,<0.26",
+  "six>=1.16",
+  "pynput>=1.7.7",
+  "anthropic>=1.0",
+]
+
+[project.scripts]
+hush = "hush.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -1,0 +1,493 @@
+<title>Cardputer Remote Mock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: device (screen + keys) on the left, simulated living room (states + IR log) on the right; stacks on phones. */
+:root {
+  --bg: #eef0ee; --panel: #ffffff; --fg: #1d2421; --muted: #5d6a64; --line: #d5dbd7;
+  --accent: #2f6f5e; --warn: #b4621a; --bad: #b3362f; --ok: #2c7a3f;
+  --shell: #f7f7f5; --key: #26292b; --keyfg: #f2f2f2;
+  --font: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #151918; --panel: #1e2422; --fg: #e3e8e5; --muted: #98a59f; --line: #33403b;
+  --accent: #6cc0a5; --warn: #e3a35a; --bad: #ef7d74; --ok: #7fcf8f; --shell: #d9dcd8; --key: #202325; --keyfg: #eee; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #151918; --panel: #1e2422; --fg: #e3e8e5; --muted: #98a59f; --line: #33403b;
+  --accent: #6cc0a5; --warn: #e3a35a; --bad: #ef7d74; --ok: #7fcf8f; --shell: #d9dcd8; --key: #202325; --keyfg: #eee; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 32px; }
+h1 { font-size: 1.35rem; margin: 0 0 4px; text-wrap: balance }
+.sub { color: var(--muted); margin: 0 0 18px; max-width: 70ch; line-height: 1.45 }
+.wrap { display: grid; grid-template-columns: minmax(0, 760px) minmax(0, 1fr); gap: 20px; align-items: start }
+@media (max-width: 1100px) { .wrap { grid-template-columns: minmax(0, 1fr) } }
+.device { background: var(--shell); border-radius: 14px; padding: 14px; box-shadow: 0 1px 0 rgba(0,0,0,.08), 0 6px 18px rgba(0,0,0,.12) }
+canvas { width: 100%; max-width: 720px; aspect-ratio: 240 / 135; display: block; margin: 0 auto; border-radius: 4px; background: #000; image-rendering: auto }
+.keys { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-top: 12px }
+.keys button { background: var(--key); color: var(--keyfg); border: 0; border-radius: 6px; padding: 8px 2px 6px; font-family: var(--mono); font-size: 15px; cursor: pointer; line-height: 1.1 }
+.keys button small { display: block; font-family: var(--font); font-size: 10px; opacity: .7; margin-top: 2px }
+.keys button:active, .keys button.hit { background: var(--accent); color: #fff }
+.keys button:focus-visible, .panel button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.hint { color: #4b524f; font-size: 12px; margin: 10px 2px 0 }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0 }
+.panel + .panel { margin-top: 14px }
+.panel h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums }
+th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line) }
+th { color: var(--muted); font-weight: 500 }
+td.on { color: var(--ok); font-weight: 600 } td.off { color: var(--muted) }
+tr.drift td { background: color-mix(in srgb, var(--bad) 12%, transparent) }
+.drifttag { color: var(--bad); font-weight: 600; font-size: 12px }
+.row { display: flex; flex-wrap: wrap; gap: 6px }
+.panel button { font: inherit; font-size: 12px; padding: 5px 9px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer }
+.panel button:hover { border-color: var(--accent) }
+#log { font-family: var(--mono); font-size: 12px; max-height: 260px; overflow: auto; margin: 0; padding: 0; list-style: none }
+#log li { padding: 2px 0; border-bottom: 1px dashed var(--line); display: flex; gap: 8px }
+#log .t { color: var(--muted); flex: none } #log .w { color: var(--warn) }
+.legend { font-size: 13px; line-height: 1.5; color: var(--fg) }
+.legend code { font-family: var(--mono); background: color-mix(in srgb, var(--accent) 12%, transparent); padding: 0 4px; border-radius: 4px }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+/* ?embed: inside another page (the Lab entry) — no title, no page background, a single column */
+.embed body { background: none; padding: 4px }
+.embed h1, .embed .sub { display: none }
+.embed .wrap { grid-template-columns: minmax(0, 1fr) }
+@media (max-width: 480px) { .keys { gap: 4px } .keys button { font-size: 12px } .keys button small { font-size: 8px; letter-spacing: -.02em } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+
+<h1>Cardputer Remote — UI mock</h1>
+<p class="sub">Click the screen, then use your keyboard (or the keys below). It runs the planned activity logic against
+simulated devices: what the remote <em>thinks</em> versus what the devices <em>really</em> are. Use “Other remote” to cause
+drift (or tick “Flaky IR” so codes get lost), then repair it with <b>Fix</b>: a tile on the home and activity
+screens, or the <b>f</b> key anywhere.</p>
+
+<div class="wrap">
+  <div>
+    <div class="device">
+      <canvas id="scr" width="720" height="405" tabindex="0" aria-label="Cardputer screen"></canvas>
+      <div class="keys" id="keys"></div>
+      <p class="hint">Keyboard: arrow keys or <b>; , . /</b> · Enter · Esc or <b>`</b> · Backspace · Space · <b>= -</b> · m p i h</p>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <h2>Devices — remote thinks vs real</h2>
+      <table><thead><tr><th>Device</th><th>Remote thinks</th><th>Real</th><th></th></tr></thead><tbody id="states"></tbody></table>
+      <div class="row" style="margin-top:10px">
+        <span style="font-size:12px;color:var(--muted);align-self:center">Other remote:</span>
+        <button data-other="tv">TV power</button><button data-other="dvd">Blu-ray power</button>
+        <button data-other="sw">Switch power</button><button data-other="atv">Apple TV sleep/wake</button>
+        <button data-other="amp">Amp power</button><button data-other="ampIn">Amp input</button>
+        <button data-other="swIn">Switch input</button><button data-other="mute">Amp mute</button>
+      </div>
+      <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:10px">
+        <input type="checkbox" id="flaky"> Flaky IR: each code has a 40% chance of being lost</label>
+    </div>
+    <div class="panel">
+      <h2>IR sent</h2>
+      <ul id="log"></ul>
+    </div>
+    <div class="panel legend">
+      <h2>Keys</h2>
+      <b>UI mode</b>: <code>; , . /</code> move · <code>Enter</code> select · <code>`</code>/<code>Del</code> back · <code>Space</code> → remote mode (when an activity runs).<br>
+      <b>Remote mode</b>: arrows, <code>Enter</code> = OK, <code>`</code>/<code>Del</code> = Back → activity's device · <code>= -</code> volume, <code>m</code> mute → amp ·
+      <code>p</code> play/pause · <code>i</code> info · <code>h</code> home/menu · <code>Space</code> → UI mode.<br>
+      <b>Anywhere</b>: <code>f</code> opens Fix.
+    </div>
+  </div>
+</div>
+
+<script>
+if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");
+// ---------------------------------------------------------------- model (mirrors the planned firmware)
+const T = { GAP: 150, TV_ON: 1500, AMP_ON: 3000, SW_ON: 1000, DVD_ON: 500 };
+const AMP_IN = { V1: "Video 1", V2: "Video 2", V3: "Video 3", DVD: "DVD" };
+// Activity table: what each needs. tv/sw/dvd/atv = must be on; ampIn; swIn (1-4); nav = device for arrows.
+const ACTS = [
+  { cat: 0, mode: "Apple TV", icon: "atv",   tv: 0, ampIn: "V3",  sw: 0, swIn: 0, dvd: 0, atv: 1, nav: "atv" },
+  { cat: 0, mode: "Cables",   icon: "cable", tv: 0, ampIn: "V2",  sw: 0, swIn: 0, dvd: 0, atv: 0, nav: null },
+  { cat: 1, mode: "DVD",      icon: "disc",  tv: 1, ampIn: "DVD", sw: 1, swIn: 2, dvd: 1, atv: 0, nav: "dvd" },
+  { cat: 1, mode: "Cables",   icon: "cable", tv: 1, ampIn: "V2",  sw: 1, swIn: 1, dvd: 0, atv: 0, nav: "tv" },
+  { cat: 1, mode: "Apple TV", icon: "atv",   tv: 1, ampIn: "V3",  sw: 1, swIn: 3, dvd: 0, atv: 1, nav: "atv" },
+  { cat: 2, mode: "Raspberry Pi", icon: "rpi", tv: 1, ampIn: "V1", sw: 1, swIn: 4, dvd: 0, atv: 0, nav: "tv" },
+  { cat: 2, mode: "Cables",   icon: "cable", tv: 1, ampIn: "V2",  sw: 1, swIn: 1, dvd: 0, atv: 0, nav: "tv" },
+];
+const CATS = [{ name: "Musique", icon: "music" }, { name: "Film", icon: "film" }, { name: "Jeu", icon: "game" }];
+const NAV_NAME = { tv: "TV", dvd: "Blu-ray", atv: "Apple TV" };
+
+const st   = { tv: 0, amp: 0, ampIn: "", dvd: 0, atv: 0, sw: 0, swIn: 0, act: -1 };   // what the remote thinks
+const real = { tv: 0, amp: 0, ampIn: "V2", dvd: 0, atv: 0, sw: 0, swIn: 1, mute: 0 };          // simulated devices
+
+// IR codes: effect on the real device when received
+const IR = {
+  TV_POWER: r => r.tv ^= 1, DVD_POWER: r => r.dvd ^= 1, SW_POWER: r => r.sw ^= 1,
+  AMP_ON: r => r.amp = 1, AMP_OFF: r => r.amp = 0, AMP_MUTE: r => { if (r.amp) r.mute ^= 1; }, ATV_ON: r => r.atv = 1, ATV_OFF: r => r.atv = 0,
+};
+for (const k of Object.keys(AMP_IN)) IR["AMP_" + k] = r => { if (r.amp) r.ampIn = k; };
+for (let i = 1; i <= 4; i++) IR["SW_IN" + i] = r => { if (r.sw) r.swIn = i; };
+
+// Non-blocking queue, like enqueue()/runQueue()
+const q = []; let qTotal = 0, qDone = 0, busy = false;
+function enqueue(code, label, wait = T.GAP) { q.push({ code, label, wait }); qTotal++; pump(); }
+function pump() {
+  if (busy || !q.length) { if (!q.length) { qTotal = qDone = 0; } draw(); return; }
+  busy = true; const s = q.shift();
+  const lost = IR[s.code] && document.getElementById("flaky").checked && Math.random() < 0.4;
+  if (IR[s.code] && !lost) IR[s.code](real);
+  qDone++; lastSent = s.label; log(s.code, s.label + (lost ? " — LOST" : "")); draw(); renderStates();
+  setTimeout(() => { busy = false; pump(); }, s.wait);
+}
+
+function startActivity(i) {
+  const a = ACTS[i];
+  // 1) power on what's needed (toggles only if assumed off; discrete codes always sent)
+  if (a.tv && !st.tv)   { enqueue("TV_POWER", "TV on", T.TV_ON); st.tv = 1; }
+  enqueue("AMP_ON", "Amp on", st.amp ? T.GAP : T.AMP_ON); st.amp = 1;
+  if (a.sw && !st.sw)   { enqueue("SW_POWER", "Switch on", T.SW_ON); st.sw = 1; }
+  if (a.dvd && !st.dvd) { enqueue("DVD_POWER", "Blu-ray on", T.DVD_ON); st.dvd = 1; }
+  if (a.atv)            { enqueue("ATV_ON", "Apple TV on"); st.atv = 1; }
+  // 2) inputs (always re-sent: self-healing)
+  enqueue("AMP_" + a.ampIn, "Amp " + AMP_IN[a.ampIn]); st.ampIn = a.ampIn;
+  if (a.sw) { enqueue("SW_IN" + a.swIn, "Switch in " + a.swIn); st.swIn = a.swIn; }
+  // 3) power off what isn't needed
+  if (!a.tv && st.tv)   { enqueue("TV_POWER", "TV off"); st.tv = 0; }
+  if (!a.sw && st.sw)   { enqueue("SW_POWER", "Switch off"); st.sw = 0; }
+  if (!a.dvd && st.dvd) { enqueue("DVD_POWER", "Blu-ray off"); st.dvd = 0; }
+  if (!a.atv)           { enqueue("ATV_OFF", "Apple TV off"); st.atv = 0; }
+  st.act = i; renderStates();
+}
+function allOff() {
+  if (st.tv)  enqueue("TV_POWER", "TV off");
+  if (st.dvd) enqueue("DVD_POWER", "Blu-ray off");
+  if (st.sw)  enqueue("SW_POWER", "Switch off");
+  enqueue("AMP_OFF", "Amp off"); enqueue("ATV_OFF", "Apple TV off");
+  Object.assign(st, { tv: 0, amp: 0, dvd: 0, atv: 0, sw: 0, act: -1 }); renderStates();
+}
+
+// ---------------------------------------------------------------- navigation model
+// Screens: home (tiles) → cat (tiles) → act (remote or menu tiles) ; devices (list) → device cmds / fix (list)
+let mode = "ui";                 // "ui" or "remote" (only on the activity screen)
+let stack = [{ s: "home", sel: 0 }];
+let lastSent = "";
+const cur = () => stack[stack.length - 1];
+const push = (s, extra = {}) => stack.push({ s, sel: 0, top: 0, ...extra });
+const back = () => { if (stack.length > 1) stack.pop(); mode = "ui"; };
+
+function tilesFor(f) {
+  if (f.s === "home") return [...CATS.map((c, i) => ({ label: c.name, icon: c.icon, run: () => push("cat", { cat: i }),
+      sub: st.act >= 0 && ACTS[st.act].cat === i ? ACTS[st.act].mode : null })),
+    { label: "Appareils", icon: "devices", run: () => push("devices") },
+    { label: "Fix", icon: "fix", run: () => push("fix") }];
+  if (f.s === "cat") return [...ACTS.map((a, i) => ({ a, i })).filter(x => x.a.cat === f.cat).map(({ a, i }) => ({
+      label: a.mode, icon: a.icon, sub: st.act === i ? "en cours" : null,
+      run: () => { startActivity(i); push("act", { act: i }); mode = "remote"; } })),
+    { label: "Retour", icon: "back", run: back }];
+  if (f.s === "act") return [
+    { label: "Remote", icon: "remote", run: () => { mode = "remote"; } },
+    { label: "Changer", icon: "swap", run: back },
+    { label: "Appareils", icon: "devices", run: () => push("devices") },
+    { label: "Fix", icon: "fix", run: () => push("fix") },
+    { label: "Stop", icon: "power", run: () => { allOff(); stack = [{ s: "home", sel: 0 }]; mode = "ui"; } }];
+  return [];
+}
+
+const DEV_CMDS = {
+  tv: [["Power", "TV_POWER", "tv"], "Up", "Down", "Left", "Right", "OK", "Back", "Menu", "Info", "Volume +", "Volume -", "Mute", "Prog +", "Prog -"],
+  amp: [["Power on", "AMP_ON", "amp1"], ["Power off", "AMP_OFF", "amp0"], ["Input DVD", "AMP_DVD"], ["Input Video 1", "AMP_V1"],
+        ["Input Video 2", "AMP_V2"], ["Input Video 3", "AMP_V3"], "Volume +", "Volume -", ["Mute", "AMP_MUTE"], ["Sound  >", null, "sound"]],
+  dvd: [["Power", "DVD_POWER", "dvd"], "Play", "Pause", "Stop", "Eject", "Up", "Down", "Left", "Right", "OK", "Back", "Disc menu", "Info"],
+  atv: [["Wake / on", "ATV_ON", "atv1"], ["Sleep / off", "ATV_OFF", "atv0"], "Up", "Down", "Left", "Right", "OK", "Back / Menu", "Play / Pause", "Home"],
+  sw:  [["Power", "SW_POWER", "sw"], ["Input 1 (cable)", "SW_IN1", "in1"], ["Input 2 (Blu-ray)", "SW_IN2", "in2"], ["Input 3 (Apple TV)", "SW_IN3", "in3"], ["Input 4 (RPi)", "SW_IN4", "in4"]],
+  sound: ["Dolby", "DTS Neo:6", "Logic 7", "Stereo", "Digital input"],
+};
+const DEVS = [["tv", "TV (Philips)"], ["amp", "Amplifier"], ["dvd", "Blu-ray (LG)"], ["atv", "Apple TV"], ["sw", "HDMI switch"]];
+const CHIP = { tv: "TV", amp: "AMP", dvd: "BD", atv: "ATV", sw: "SW" };
+
+// ---------------------------------------------------------------- Fix: repair one device after a lost IR code
+// What the current context needs: the running activity, or everything off when none runs.
+const NAME = { tv: "TV", amp: "amp", dvd: "Blu-ray", atv: "Apple TV", sw: "HDMI switch" };
+const TOGGLE = { tv: ["TV_POWER", T.TV_ON], dvd: ["DVD_POWER", T.DVD_ON], sw: ["SW_POWER", T.SW_ON] };
+const SW_SRC = ["", "cable", "Blu-ray", "Apple TV", "RPi"];
+function need(k) {
+  const a = st.act >= 0 ? ACTS[st.act] : null;
+  if (!a) return { on: 0 };
+  return { tv: { on: a.tv }, amp: { on: 1, in: a.ampIn }, dvd: { on: a.dvd }, atv: { on: a.atv }, sw: { on: a.sw, in: a.swIn } }[k];
+}
+function needText(k) {
+  const n = need(k); if (!n.on) return "off";
+  return k === "amp" ? "on · " + AMP_IN[n.in] : k === "sw" ? "on · in " + n.in : "on";
+}
+// Send what brings device k to `on`; turning the amp or the switch on also re-sends their input.
+function sendPower(k, on) {
+  const n = need(k);
+  if (TOGGLE[k]) enqueue(TOGGLE[k][0], NAME[k] + " power", on ? TOGGLE[k][1] : T.GAP);
+  else if (k === "amp") enqueue(on ? "AMP_ON" : "AMP_OFF", on ? "Amp on" : "Amp off", on ? T.AMP_ON : T.GAP);
+  else enqueue(on ? "ATV_ON" : "ATV_OFF", on ? "Apple TV on" : "Apple TV off");
+  if (on && k === "amp") enqueue("AMP_" + n.in, "Amp " + AMP_IN[n.in]);
+  if (on && k === "sw")  enqueue("SW_IN" + n.in, "Switch in " + n.in);
+}
+// Send, then ask whether it worked: Yes → remember the target, No → send again, Give up → keep what the user said.
+function confirmJob(job) { job.tries = 1; push("confirm", { job }); job.send(); }
+function fixRows(k) {
+  const n = need(k), on = !!st[k], rows = [];
+  // Power: the user tells the real state (the opposite of what the remote remembers).
+  rows.push({ label: on ? "It's off" : "It's on", run: () => {
+    const real = !on; st[k] = +real; renderStates();
+    if (real === !!n.on) { backTo("fix"); return toast(NAME[k] + " remembered " + (real ? "on" : "off")); }
+    confirmJob({ dev: k, q: "Is the " + NAME[k] + " " + (n.on ? "on" : "off") + " now?",
+      send: () => sendPower(k, n.on),
+      yes: () => { st[k] = n.on; if (n.on && k === "amp") st.ampIn = n.in; if (n.on && k === "sw") st.swIn = n.in; } });
+  } });
+  if (k === "amp" && n.on && on) {
+    rows.push({ label: "Wrong input", run: () => confirmJob({ dev: k, q: "Is the amp on " + AMP_IN[n.in] + " now?",
+      send: () => enqueue("AMP_" + n.in, "Amp " + AMP_IN[n.in]), yes: () => st.ampIn = n.in }) });
+    rows.push({ label: "No sound (muted?)", run: () => confirmJob({ dev: k, q: "Is the sound back?",
+      send: () => enqueue("AMP_MUTE", "Amp mute"), yes: () => {} }) });
+  }
+  if (k === "sw" && n.on && on)
+    rows.push({ label: "Wrong input", run: () => confirmJob({ dev: k, q: "Is the switch on " + n.in + " (" + SW_SRC[n.in] + ") now?",
+      send: () => enqueue("SW_IN" + n.in, "Switch in " + n.in), yes: () => st.swIn = n.in }) });
+  if (k === "dvd" && on)
+    rows.push({ label: "Play/pause reversed", run: () => { backTo("fix"); toast("Blu-ray play/pause re-synced"); } });
+  return rows;
+}
+function backTo(s) { while (stack.length > 1 && cur().s !== s) stack.pop(); }
+let toastMsg = "", toastTimer = 0;
+function toast(t) { toastMsg = t; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastMsg = ""; draw(); }, 2500); draw(); }
+function subFor(f) {
+  if (f.s === "fix") return st.act >= 0 ? CATS[ACTS[st.act].cat].name + " " + ACTS[st.act].mode + " needs:" : "No activity: all should be off";
+  if (f.s === "fixdev") return "Should be " + needText(f.dev) + ". What's wrong?";
+  if (f.s === "confirm") return qTotal ? "Sending" + (f.job.tries > 1 ? " (try " + f.job.tries + ")" : "") + "…" : f.job.q;
+  return "";
+}
+
+function rowsFor(f) {
+  if (f.s === "devices") return [...DEVS.map(([k, n]) => ({ label: n, right: st[k] ? "ON" : "off", on: st[k], run: () => push("dev", { dev: k }) })),
+    { label: "Fix", right: ">", warn: 1, run: () => push("fix") },
+    { label: "All off", right: "", run: () => { allOff(); } }];
+  if (f.s === "fix") return [...DEVS.map(([k, n]) => ({ label: n, right: needText(k), on: need(k).on, run: () => push("fixdev", { dev: k }) })),
+    ...(st.act >= 0 ? [{ label: "Resend activity", right: "all codes", warn: 1,
+        run: () => { startActivity(st.act); toast("Activity codes resent"); } }] : [])];
+  if (f.s === "fixdev") return fixRows(f.dev);
+  if (f.s === "confirm") return [
+    { label: "Yes, it's fixed", run: () => { f.job.yes(); renderStates(); backTo("fix"); toast(NAME[f.job.dev] + " fixed"); } },
+    { label: "No, send again", run: () => { f.job.tries++; f.job.send(); } },
+    { label: "Give up", run: () => { renderStates(); backTo("fix"); toast(NAME[f.job.dev] + ": kept as it is"); } }];
+  if (f.s === "dev") return DEV_CMDS[f.dev].map(c => {
+    const [label, code, eff] = Array.isArray(c) ? c : [c, null, null];
+    return { label, run: () => {
+      if (eff === "sound") return push("dev", { dev: "sound" });
+      if (eff === "tv" || eff === "dvd" || eff === "sw") { st[eff] ^= 1; }
+      if (eff === "amp1") st.amp = 1; if (eff === "amp0") st.amp = 0;
+      if (eff === "atv1") st.atv = 1; if (eff === "atv0") st.atv = 0;
+      if (eff && eff.startsWith("in")) st.swIn = +eff[2];
+      if (code && code.startsWith("AMP_") && AMP_IN[code.slice(4)]) st.ampIn = code.slice(4);
+      enqueue(code || "-", label); renderStates();
+    } };
+  });
+  return [];
+}
+
+// ---------------------------------------------------------------- keys
+function key(k) {
+  const f = cur();
+  if (k === "f") { if (f.s !== "fix") push("fix"); mode = "ui"; return draw(); }
+  if (mode === "remote") {
+    const a = ACTS[st.act]; const nav = a && a.nav;
+    const navSend = name => nav ? enqueue("-", NAV_NAME[nav] + " " + name) : (lastSent = "no device for " + name);
+    switch (k) {
+      case " ": mode = "ui"; break;
+      case ";": navSend("Up"); break; case ".": navSend("Down"); break;
+      case ",": navSend("Left"); break; case "/": navSend("Right"); break;
+      case "\n": navSend("OK"); break; case "`": case "\b": navSend("Back"); break;
+      case "p": navSend("Play/Pause"); break; case "i": navSend("Info"); break; case "h": navSend("Home/Menu"); break;
+      case "=": enqueue("-", "Amp vol +"); break; case "-": enqueue("-", "Amp vol -"); break; case "m": enqueue("AMP_MUTE", "Amp mute"); break;
+    }
+    return draw();
+  }
+  if (k === "=" ) { enqueue("-", "Amp vol +"); return draw(); }
+  if (k === "-" ) { enqueue("-", "Amp vol -"); return draw(); }
+  if (k === "m" ) { enqueue("AMP_MUTE", "Amp mute");  return draw(); }
+  if (k === " ") { if (st.act >= 0) { stack = [{ s: "home", sel: 0 }, { s: "act", sel: 0, act: st.act }]; mode = "remote"; } return draw(); }
+  if (k === "`" || k === "\b") { back(); return draw(); }
+  const tiles = tilesFor(f);
+  if (tiles.length) {
+    const n = tiles.length, cols = n > 4 ? 3 : 2, c = f.sel % cols, r = Math.floor(f.sel / cols), rows = Math.ceil(n / cols);
+    if (k === ",") f.sel = r * cols + (c + cols - 1) % cols;
+    if (k === "/") f.sel = r * cols + (c + 1) % cols;
+    if (k === ";") f.sel = ((r + rows - 1) % rows) * cols + c;
+    if (k === ".") f.sel = ((r + 1) % rows) * cols + c;
+    if (f.sel >= n) f.sel = n - 1;
+    if (k === "\n") tiles[f.sel].run();
+  } else {
+    const rows = rowsFor(f), n = rows.length;
+    if (k === ";") f.sel = (f.sel + n - 1) % n;
+    if (k === ".") f.sel = (f.sel + 1) % n;
+    if (k === ",") back();
+    if (k === "\n" || k === "/") rows[f.sel].run();
+  }
+  draw();
+}
+
+// ---------------------------------------------------------------- drawing (240x135, like the device)
+const cv = document.getElementById("scr"), g = cv.getContext("2d"); g.scale(3, 3);
+const W = 240, H = 135, SB = 46, MW = W - SB;   // status sidebar on the right
+const C = { bg: "#000", txt: "#fff", dim: "#8c8e8c", sel: "#2a52be", on: "#2ed573", off: "#3a3f3c", head: "#ffd54a",
+            tile: "#16201c", tileSel: "#1f4f8f", warn: "#ff9f43", side: "#101412" };
+const font = (px, w = 400) => `${w} ${px}px "DejaVu Sans", Verdana, sans-serif`;
+
+function icon(name, cx, cy, s, col) {
+  g.save(); g.translate(cx, cy); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.6; g.lineCap = "round"; g.lineJoin = "round";
+  const k = s / 20; g.scale(k, k);
+  g.beginPath();
+  switch (name) {
+    case "music": g.ellipse(-6, 6, 3.2, 2.4, -0.4, 0, 7); g.ellipse(5, 4, 3.2, 2.4, -0.4, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(-3, 6); g.lineTo(-3, -8); g.lineTo(8, -10); g.lineTo(8, 4); g.moveTo(-3, -4); g.lineTo(8, -6); g.stroke(); break;
+    case "film": g.strokeRect(-9, -3, 18, 12); g.moveTo(-9, -3); g.lineTo(-7, -9); g.lineTo(9, -9); g.lineTo(9, -3);
+      for (let x = -5; x < 9; x += 5) { g.moveTo(x, -9); g.lineTo(x - 2, -3); } g.stroke(); break;
+    case "game": g.roundRect(-10, -6, 20, 12, 5); g.stroke(); g.beginPath(); g.moveTo(-6, 0); g.lineTo(-2, 0); g.moveTo(-4, -2); g.lineTo(-4, 2); g.stroke();
+      g.beginPath(); g.arc(4, -1, 1.2, 0, 7); g.arc(7, 1.5, 1.2, 0, 7); g.fill(); break;
+    case "devices": for (let y = -6; y <= 6; y += 6) { g.moveTo(-9, y); g.arc(-8, y, 1, 0, 7); g.moveTo(-4, y); g.lineTo(9, y); } g.stroke(); break;
+    case "disc": g.arc(0, 0, 9, 0, 7); g.moveTo(2.5, 0); g.arc(0, 0, 2.5, 0, 7); g.stroke(); break;
+    case "cable": g.moveTo(-9, 6); g.bezierCurveTo(-9, -2, 0, 6, 0, -2); g.stroke(); g.fillRect(-3, -9, 6, 7); g.fillRect(-2, -11, 1, 3); g.fillRect(1, -11, 1, 3); break;
+    case "atv": g.roundRect(-9, -5, 18, 10, 3); g.stroke(); g.font = font(6, 700); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("tv", 0, 0.5); break;
+    case "rpi": for (const [x, y] of [[-4, -3], [4, -3], [0, 2], [-4, 6], [4, 6]]) { g.moveTo(x + 3, y); g.arc(x, y, 3, 0, 7); } g.stroke();
+      g.beginPath(); g.moveTo(-3, -8); g.lineTo(0, -6); g.lineTo(3, -8); g.stroke(); break;
+    case "back": g.moveTo(8, 0); g.lineTo(-8, 0); g.moveTo(-3, -5); g.lineTo(-8, 0); g.lineTo(-3, 5); g.stroke(); break;
+    case "remote": g.roundRect(-5, -10, 10, 20, 3); g.stroke(); g.beginPath(); g.arc(0, -4, 2.2, 0, 7); g.stroke(); g.fillRect(-2, 2, 1.5, 1.5); g.fillRect(1, 2, 1.5, 1.5); g.fillRect(-2, 5, 1.5, 1.5); g.fillRect(1, 5, 1.5, 1.5); break;
+    case "swap": g.moveTo(-8, -3); g.lineTo(8, -3); g.moveTo(4, -7); g.lineTo(8, -3); g.lineTo(4, 1); g.moveTo(8, 4); g.lineTo(-8, 4); g.moveTo(-4, 0); g.lineTo(-8, 4); g.lineTo(-4, 8); g.stroke(); break;
+    case "fix": g.lineWidth = 3; g.moveTo(-8, 8); g.lineTo(1.5, -1.5); g.stroke(); g.beginPath(); g.lineWidth = 2;
+      g.arc(4, -4, 5, -Math.PI / 4 + 0.6, -Math.PI / 4 - 0.6 + 2 * Math.PI); g.stroke(); break;
+    case "power": g.arc(0, 1, 8, -Math.PI / 2 + 0.7, -Math.PI / 2 - 0.7 + 2 * Math.PI); g.moveTo(0, -9); g.lineTo(0, 1); g.stroke(); break;
+  }
+  g.restore();
+}
+
+function drawSidebar() {
+  // Status only: Wi-Fi, HomeKit, devices (green = on), IR progress. Same layout as the firmware (DejaVu12 ≈ 11px).
+  const x = MW, cw = SB - 4;
+  g.fillStyle = C.side; g.fillRect(x, 0, SB, H);
+  g.font = font(11); g.textBaseline = "middle"; g.textAlign = "left";
+  const dot = (y, col) => { g.fillStyle = col; g.beginPath(); g.arc(x + 7, y, 3, 0, 7); g.fill(); };
+  dot(8, C.on); g.fillStyle = C.txt; g.fillText("WiFi", x + 13, 8.5);
+  dot(22, C.on); g.fillStyle = C.txt; g.fillText("HK", x + 13, 22.5);
+  g.fillStyle = "#333"; g.fillRect(x + 2, 30, cw, 1);
+  let y = 41; g.textAlign = "center"; g.font = '15px Helvetica, Arial, sans-serif';   // ≈ FreeSans 9pt
+  for (const [k] of DEVS) {
+    const on = st[k];
+    g.fillStyle = on ? C.on : C.off; g.beginPath(); g.roundRect(x + 2, y - 7, cw, 15, 2); g.fill();
+    g.fillStyle = on ? "#000" : C.dim; g.fillText(CHIP[k], x + 2 + cw / 2, y + 1);
+    y += 16;
+  }
+  g.textAlign = "left"; g.font = font(11);
+  if (qTotal) {
+    g.fillStyle = C.warn; g.fillText(`IR ${qDone}/${qTotal}`, x + 2, 119.5);
+    g.fillStyle = "#333"; g.fillRect(x + 2, 128, cw, 4);
+    g.fillStyle = C.warn; g.fillRect(x + 2, 128, cw * qDone / qTotal, 4);
+  }
+}
+
+function title(text, right) {
+  g.font = font(9, 700); g.fillStyle = C.head; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(text, 4, 8);
+  if (right) { g.textAlign = "right"; g.fillStyle = C.on; g.font = font(8); g.fillText(right, MW - 4, 8); g.textAlign = "left"; }
+}
+
+function drawTiles(tiles, sel) {
+  const cols = tiles.length > 4 ? 3 : 2, tw = cols === 3 ? (MW - 10) / 3 : (MW - 8) / 2, th = 56, x0 = 3, y0 = 17;
+  tiles.forEach((t, i) => {
+    const x = x0 + (i % cols) * (tw + 2), y = y0 + Math.floor(i / cols) * (th + 3), s = i === sel;
+    g.fillStyle = s ? C.tileSel : C.tile; g.beginPath(); g.roundRect(x, y, tw, th, 5); g.fill();
+    if (s) { g.strokeStyle = "#6aa8ff"; g.lineWidth = 1; g.stroke(); }
+    icon(t.icon, x + tw / 2, y + 20, 22, t.sub ? C.on : C.txt);
+    g.font = font(cols === 3 ? 9 : 10, 600); g.fillStyle = C.txt; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(t.label, x + tw / 2, y + 41);
+    if (t.sub) { g.font = font(7); g.fillStyle = C.on; g.fillText(t.sub, x + tw / 2, y + 50); }
+    g.textAlign = "left";
+  });
+}
+
+function drawList(rows, f) {
+  const sub = subFor(f), RH = 13, VIS = sub ? 7 : 8, y0 = sub ? 29 : 17;
+  if (sub) { g.font = font(9); g.fillStyle = f.s === "confirm" && !qTotal ? C.head : C.dim; g.textAlign = "left"; g.textBaseline = "middle";
+             g.fillText(sub, 5, 22, MW - 10); }
+  if (f.sel < f.top) f.top = f.sel; if (f.sel >= f.top + VIS) f.top = f.sel - VIS + 1;
+  for (let i = f.top; i < rows.length && i < f.top + VIS; i++) {
+    const r = rows[i], y = y0 + (i - f.top) * RH, s = i === f.sel;
+    if (s) { g.fillStyle = C.sel; g.beginPath(); g.roundRect(1, y, MW - 6, RH, 3); g.fill(); }
+    g.font = font(10); g.textBaseline = "middle"; g.textAlign = "left";
+    g.fillStyle = s ? C.txt : r.warn ? C.warn : C.txt; g.fillText(r.label, 5, y + RH / 2 + 0.5);
+    if (r.right) { g.textAlign = "right"; g.font = font(8); g.fillStyle = s ? C.txt : r.on ? C.on : C.dim; g.fillText(r.right, MW - 9, y + RH / 2 + 0.5); }
+  }
+  if (rows.length > VIS) {
+    const h = (H - y0 - 2) * VIS / rows.length, y = y0 + (H - y0 - 2 - h) * f.top / (rows.length - VIS);
+    g.fillStyle = C.off; g.fillRect(MW - 4, y0, 2, H - y0 - 2); g.fillStyle = C.dim; g.fillRect(MW - 4, y, 2, h);
+  }
+}
+
+function drawRemote(f) {
+  const a = ACTS[f.act];
+  icon(CATS[a.cat].icon, 26, 46, 34, C.on); icon(a.icon, 26, 88, 26, C.txt);
+  g.textAlign = "left"; g.textBaseline = "middle";
+  g.font = font(14, 700); g.fillStyle = C.txt; g.fillText(CATS[a.cat].name, 52, 40);
+  g.font = font(11); g.fillStyle = C.on; g.fillText(a.mode, 52, 56);
+  g.font = font(9); g.fillStyle = C.dim;
+  g.fillText("arrows ok back → " + (a.nav ? NAV_NAME[a.nav] : "—"), 52, 84);
+  g.fillText("+ − mute → amp", 52, 97);
+  g.fillText("space → menu", 52, 110);
+}
+
+function draw() {
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+  const f = cur();
+  const crumbs = { home: "Accueil", cat: () => CATS[f.cat].name, act: () => CATS[ACTS[f.act].cat].name + " · " + ACTS[f.act].mode,
+                   devices: "Appareils", fix: "Fix", fixdev: () => "Fix · " + NAME[f.dev], confirm: () => "Fix · " + NAME[f.job.dev], dev: () => f.dev === "sound" ? "Amplifier · Sound" : DEVS.find(d => d[0] === f.dev)[1] };
+  const c = crumbs[f.s]; const t = typeof c === "function" ? c() : c;
+  if (f.s === "act" && mode === "remote") { title(t, ""); drawRemote(f); }
+  else {
+    title(t, f.s === "home" && st.act >= 0 ? "▶ " + ACTS[st.act].mode : "");
+    const tiles = tilesFor(f);
+    if (tiles.length) drawTiles(tiles, f.sel); else drawList(rowsFor(f), f);
+  }
+  if (toastMsg) { g.fillStyle = "#0f3d24"; g.fillRect(0, 0, MW, 15);   // replaces the title for 2.5 s
+    g.fillStyle = C.on; g.font = font(9, 700); g.textAlign = "left"; g.textBaseline = "middle"; g.fillText("✓ " + toastMsg, 4, 8); }
+  drawSidebar();
+}
+
+// ---------------------------------------------------------------- page chrome
+const START = performance.now();
+function log(code, label) {
+  const li = document.createElement("li");
+  li.innerHTML = `<span class="t">${((performance.now() - START) / 1000).toFixed(1)}s</span><span${code === "-" ? "" : ' class="w"'}>${label}</span>`;
+  const ul = document.getElementById("log"); ul.prepend(li);
+  while (ul.children.length > 80) ul.lastChild.remove();
+}
+function renderStates() {
+  const rows = [["TV", "tv"], ["Amplifier", "amp"], ["Blu-ray", "dvd"], ["Apple TV", "atv"], ["HDMI switch", "sw"]];
+  const fmt = (o, k) => o[k] ? "ON" + (k === "amp" ? " · " + (AMP_IN[o.ampIn] || "?") + (o.mute ? " · muted" : "") : k === "sw" ? " · in " + o.swIn : "") : "off";
+  document.getElementById("states").innerHTML = rows.map(([n, k]) => {
+    const drift = (!!st[k]) !== (!!real[k]) || (st[k] && real[k] && (k === "amp" && (st.ampIn !== real.ampIn || real.mute) || k === "sw" && st.swIn !== real.swIn));
+    return `<tr class="${drift ? "drift" : ""}"><td>${n}</td><td class="${st[k] ? "on" : "off"}">${fmt(st, k)}</td>` +
+           `<td class="${real[k] ? "on" : "off"}">${fmt(real, k)}</td><td>${drift ? '<span class="drifttag">drift</span>' : ""}</td></tr>`;
+  }).join("");
+}
+document.querySelectorAll("[data-other]").forEach(b => b.onclick = () => {
+  const k = b.dataset.other;
+  if (k === "ampIn") { const ks = Object.keys(AMP_IN); real.ampIn = ks[(ks.indexOf(real.ampIn) + 1) % ks.length]; }
+  else if (k === "swIn") real.swIn = real.swIn % 4 + 1;
+  else real[k] ^= 1;
+  log("-", "(other remote) " + b.textContent); renderStates();
+});
+
+const KEYS = [["`", "esc/back"], [";", "up"], [",", "left"], [".", "down"], ["/", "right"], ["\n", "ok", "↵"], ["\b", "del", "⌫"],
+              [" ", "mode", "space"], ["=", "vol +"], ["-", "vol −"], ["m", "mute"], ["p", "play"], ["i", "info"], ["h", "home"], ["f", "fix"]];
+const kd = document.getElementById("keys");
+for (const [k, sub, cap] of KEYS) {
+  const b = document.createElement("button"); b.innerHTML = `${cap || k}<small>${sub}</small>`;
+  b.onclick = () => { key(k); cv.focus(); }; kd.append(b);
+}
+const MAP = { ArrowUp: ";", ArrowDown: ".", ArrowLeft: ",", ArrowRight: "/", Enter: "\n", Backspace: "\b", Escape: "`", "+": "=" };
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = MAP[e.key] || e.key;
+  if (["`", ";", ",", ".", "/", "\n", "\b", " ", "=", "-", "m", "p", "i", "h", "f"].includes(k)) { e.preventDefault(); key(k); }
+});
+renderStates(); draw();
+</script>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Mechanica: build a weight-driven pendulum clock from parts, goal by goal, and watch real physics make it tick.">
+  <title data-t="top.docTitle">Mechanica — clockwork bench</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- the 3D view's only dependency, vendored (see vendor/three/README.md) and loaded only when that view opens -->
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body class="beginner">
+  <!--
+    Beginner mode shows less: `class="expert"` is hidden, `data-from="<guide step id>"` appears
+    when the guide reaches that step, and a `data-box="<tool>"` appears with the step that
+    introduces the tool. Expert mode shows everything.
+
+    Language: `data-t="<key>"` is the element's text and `data-t-title="<key>"` its tooltip, both
+    keys of src/lang/<code>.js. What is written here is the English, shown until the script runs.
+  -->
+  <header id="topbar">
+    <div class="brand">Mechanica<span data-t="top.tagline">clockwork bench</span></div>
+    <div class="group">
+      <button id="btn-play" data-t-title="top.playTitle" title="Play / pause (Space)">Pause</button>
+      <div class="seg" id="speeds" data-t-title="top.speedTitle" title="Simulation speed" data-from="swing">
+        <button data-speed="1" class="on">1×</button>
+        <button data-speed="10">10×</button>
+        <button data-speed="60">60×</button>
+        <button data-speed="600">600×</button>
+      </div>
+      <button id="btn-wind" data-t="top.wind" data-t-title="top.windTitle" title="Rewind the weights (W)" data-from="swing">Wind up</button>
+      <button id="btn-undo" data-t="top.undo" data-t-title="top.undoTitle" title="Undo the last change (Ctrl/⌘ Z)">Undo</button>
+      <button id="btn-sound" data-t-title="top.soundTitle" title="Tick-tock sound" data-from="swing">Sound: on</button>
+    </div>
+    <div class="group readouts">
+      <div class="expert"><label data-t="top.elapsed">Elapsed</label><b id="ro-time">0:00:00</b></div>
+      <div data-from="seconds"><label data-t="top.clockShows">Clock shows</label><b id="ro-clock">–</b></div>
+      <div class="expert"><label data-t="top.period">Period</label><b id="ro-period">–</b></div>
+      <div class="expert"><label data-t="top.swing">Swing</label><b id="ro-amp">–</b></div>
+      <div data-from="regulate" data-t-title="top.rateTitle" title="Seconds gained (+) or lost (−) per day"><label data-t="top.rate">Rate</label><b id="ro-rate">–</b></div>
+    </div>
+    <div class="group right">
+      <select id="preset" class="expert" data-t-title="top.presetTitle" title="Load a bench"></select>
+      <div class="seg" id="mode" data-t-title="top.modeTitle" title="Beginner shows only what the guide has introduced so far. Expert shows every part, setting and read-out.">
+        <button data-mode="beginner" data-t="top.beginner">Beginner</button>
+        <button data-mode="expert" data-t="top.expert">Expert</button>
+      </div>
+      <div class="seg" id="lang" data-t-title="top.langTitle" title="Language">
+        <button data-lang="en" lang="en" title="English">EN</button>
+        <button data-lang="fr" lang="fr" title="Français">FR</button>
+      </div>
+    </div>
+    <p id="small" data-t="top.smallScreen">Mechanica needs a wide screen and a mouse: on a phone there is no room for the bench.</p>
+  </header>
+
+  <aside id="palette">
+    <h2 data-t="palette.parts">Parts</h2>
+    <div data-box="drum">
+      <button class="tool" data-tool="drum"><i class="ic drum"></i><span data-t="palette.drum">Drum + weight</span></button>
+    </div>
+    <div data-box="gear">
+      <button class="tool" data-tool="gear"><i class="ic gear"></i><span data-t="palette.gear">Gear</span></button>
+      <div class="opts"><label><span data-t="palette.teeth">Teeth</span> <input id="opt-teeth" type="number" min="6" max="144" value="32"></label></div>
+    </div>
+    <div data-box="escape">
+      <button class="tool" data-tool="escape"><i class="ic esc"></i><span data-t="palette.escape">Escape wheel</span></button>
+    </div>
+    <div data-box="pendulum">
+      <button class="tool" data-tool="pendulum"><i class="ic pend"></i><span data-t="palette.pendulum">Anchor + pendulum</span></button>
+    </div>
+    <div data-box="hand">
+      <button class="tool" data-tool="hand"><i class="ic hand"></i><span data-t="palette.hand">Hand</span></button>
+      <div class="opts">
+        <label><span data-t="palette.kind">Kind</span> <select id="opt-hand"><option value="minute" data-t="palette.minute">Minute</option><option value="hour" data-t="palette.hour">Hour</option><option value="second" data-t="palette.second">Second</option></select></label>
+      </div>
+    </div>
+    <div data-box="sleeve">
+      <button class="tool" data-tool="sleeve"><i class="ic sleeve"></i><span data-t="palette.sleeve">Sleeve</span></button>
+    </div>
+    <div data-box="dial">
+      <button class="tool" data-tool="dial"><i class="ic dial"></i><span data-t="palette.dial">Dial</span></button>
+      <div class="opts expert">
+        <label><span data-t="palette.kind">Kind</span> <select id="opt-dial"><option value="hours" data-t="palette.hours">Hours</option><option value="seconds" data-t="palette.seconds">Seconds</option></select></label>
+      </div>
+    </div>
+    <div id="layerbox" data-from="train">
+      <h2 data-t="palette.layerHead">Layer of the next gear</h2>
+      <div class="layers" id="opt-layer"></div>
+      <p class="tip" data-t="palette.layerTip">1 is at the back, 6 at the front. Gears mesh only with gears on their own layer, and pass freely over the others.</p>
+    </div>
+    <p class="tip" data-t="palette.tip">Pick a part, then click the bench. Click the centre of an arbor to mount the part on it.</p>
+    <p class="tip expert" data-t="palette.tipExpert">Drag parts to move them · drag the bob to swing the pendulum · scroll to zoom · drag empty space to pan · <kbd>Del</kbd> removes · <kbd>F</kbd> flips.</p>
+  </aside>
+
+  <main>
+    <div id="surface">
+      <canvas id="bench"></canvas>
+      <canvas id="bench3d" hidden></canvas>
+      <div id="labels" hidden></div>
+    </div>
+    <div id="status"></div>
+    <div id="viewbar">
+      <div class="seg" id="viewmode" data-t-title="view.modeTitle" title="Flat drawing, or a 3D view where the layers are real distances">
+        <button data-view="2d">2D</button>
+        <button data-view="3d">3D</button>
+      </div>
+      <button id="btn-tilt" data-t-title="view.tiltTitle" title="Look from the front or from the side. Right-drag (or Shift-drag) turns the view freely.">Front</button>
+      <button id="btn-fit" data-t="view.fit" data-t-title="view.fitTitle" title="Fit everything in view">Fit</button>
+    </div>
+    <div id="hint"></div>
+  </main>
+
+  <aside id="side">
+    <section id="guide"></section>
+    <section id="inspector"></section>
+  </aside>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

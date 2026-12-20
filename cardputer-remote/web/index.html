@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Salon">
+<meta name="theme-color" content="#2e1f19">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Salon</title>
+<!--mock--><script src="mock/sim.js"></script><!--/mock-->
+<style>
+/* "Dune": one dark palette (warm sand on cocoa), a background gradient, frosted keys, square edge-to-edge rows. */
+:root {
+  --bg: #1c1714; --panel: rgba(255,238,220,.07); --fg: #f1e7da; --muted: #b3a391; --line: rgba(255,235,215,.14);
+  --accent: #e58a6b; --accent-fg: #2a120a; --warn: #e0b060; --ok: #a3c08f; --chip: rgba(255,235,215,.09); --press: rgba(255,235,215,.2);
+  --shadow: 0 8px 22px rgba(0,0,0,.35); --grad: linear-gradient(135deg, var(--accent), var(--warn));
+  --s: 20px;                      /* the one spacing step between the stacked blocks */
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
+[hidden] { display: none !important }
+/* html and body need a solid background-color: iOS colours the status bar from it. With only a gradient it
+   falls back to a black fade that blurs the top of the page. The gradient is painted by the body on top. */
+html { height: 100%; overflow: hidden; background: #2e1f19; color: var(--fg); font: 16px/1.3 system-ui, -apple-system, sans-serif }
+body { margin: 0; position: fixed; inset: 0; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none;
+  background: #2e1f19 linear-gradient(160deg, #33211a, #1e1915 50%, #1b2319) }
+header, main > *, .dock > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto }
+main { flex: 1; overflow-y: auto }
+main > section, #home { padding: 4px 16px 16px }
+svg.i { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+symbol .f, symbol text { fill: currentColor; stroke: none }      /* matched in the sprite, not through <use> */
+button { font: inherit; color: inherit; background: var(--panel); border: 0; border-radius: 22px;
+  min-height: 48px; padding: 8px 10px; cursor: pointer; touch-action: manipulation;
+  display: flex; align-items: center; justify-content: center; gap: 8px; transition: background .1s, box-shadow .6s, transform .2s }
+button:active, button.down { background: var(--press) }
+button:active { transform: scale(.96); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent); transition: 0s }   /* glow fades on release */
+button:disabled { opacity: .35 }
+button.pending { position: relative; color: transparent }
+button.pending::after { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid var(--muted); border-top-color: transparent; animation: spin .7s linear infinite }
+@keyframes spin { to { transform: rotate(360deg) } }
+.col { flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted) }
+.col svg { color: var(--fg) }
+.wide { width: 100%; margin-top: 12px }
+.danger { color: var(--warn) }
+
+/* header: running activity, device status row, IR progress */
+header { padding-top: calc(10px + env(safe-area-inset-top)) }
+.now { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px }
+.now > svg { width: 34px; height: 34px; color: var(--accent) }
+.now.off > svg { color: var(--muted) }
+header:has(.progress.show) .now > svg { animation: ir 1s ease-in-out infinite }      /* pulses while codes go out */
+@keyframes ir { 50% { transform: scale(1.18); opacity: .55 } }
+.ttl { flex: 1; min-width: 0; line-height: 1.15 }
+.ttl b { display: block; font-size: 21px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ttl span { color: var(--muted); font-size: 14px }
+.now button { border-radius: 24px; padding: 0 14px; font-size: 15px; font-weight: 600 }
+.now #alloff { width: 48px; padding: 0 }
+.chip { display: grid; place-items: center; height: 30px; padding: 0 10px; border-radius: 20px; font-weight: 700; font-size: 13px;
+  letter-spacing: .03em; background: var(--chip); color: var(--muted); transition: background .35s, color .35s }
+.chip.on { background: var(--ok); color: var(--accent-fg); animation: pop .4s }
+@keyframes pop { 50% { transform: scale(1.12) } }
+.chips { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: var(--s); border-block: 1px solid var(--line) }
+.chips .chip { height: 44px; min-height: 0; padding: 0; border-radius: 0; background: var(--panel) }   /* buttons: open the device */
+.chips .chip.on { background: linear-gradient(135deg, var(--ok), color-mix(in srgb, var(--ok) 55%, var(--warn))) }
+.chips svg { width: 22px; height: 22px }
+.chips .chip + .chip, .row3 button + button, .vol button + button { border-left: 1px solid var(--line) }
+.progress { height: 3px; background: var(--chip); overflow: hidden; visibility: hidden }
+.progress.show { visibility: visible }
+.progress i { display: block; height: 100%; width: 0; transition: width .2s; animation: shim 1.1s linear infinite;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent) -70px 0 / 70px 100% no-repeat, linear-gradient(90deg, var(--accent), var(--warn)) }
+@keyframes shim { to { background-position: calc(100% + 70px) 0, 0 0 } }
+/* Cardputer battery, right end of the top bar: level estimate from its voltage, bolt while charging (inferred, see
+   src/ui.h). Stacked (cell over %) to stay narrow: the title needs the room when Changer + all-off are shown. */
+.batt { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: none; margin-right: 4px; font-size: 11px;
+  font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums }
+.batt .cell { position: relative; width: 24px; height: 12px; padding: 1.5px; border: 1.5px solid currentColor; border-radius: 3.5px }
+.batt .cell::after { content: ""; position: absolute; right: -4.5px; top: 2.5px; width: 2px; height: 4px; border-radius: 0 1px 1px 0; background: currentColor }
+.batt .cell i { display: block; height: 100%; width: var(--p, 0); border-radius: 1.5px; background: var(--fg); transition: width .6s }
+.batt span { color: inherit; font-size: inherit }
+.batt svg { position: absolute; inset: 0; margin: auto; width: 12px; height: 12px; color: var(--fg); filter: drop-shadow(0 0 1.5px #000); display: none }
+.batt.chg { color: var(--ok) }
+.batt.chg svg { display: block }
+.batt.chg .cell i { background: var(--ok); animation: fill 2.4s ease-in-out infinite }
+@keyframes fill { 50% { opacity: .5 } }
+.batt.low { color: #e8735f }
+.batt.low .cell i { background: #e8735f }
+@media (max-width: 380px) { .now { gap: 8px } .now button { padding: 0 12px } .batt { margin-right: 0 } }   /* "Musique" fits next to Changer */
+
+/* activity tiles (everything off, and in the "Changer" sheet) */
+.cat { display: flex; align-items: center; gap: 8px; margin: 14px 2px 8px; font-size: 13px; font-weight: 650;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
+.cat svg { width: 20px; height: 20px }
+.grid { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px }
+.tile { min-height: 78px; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 600; box-shadow: var(--shadow) }
+.tile svg { width: 30px; height: 30px; color: var(--accent) }
+.tile small { font-size: 11px; font-weight: 500; opacity: .8 }
+.tile small:empty { display: none }
+.tile.cur, .sheet .tile.cur, .seg .sel, .sheet .yes, .pad .ok { background: var(--grad); color: var(--accent-fg) }
+.tile.cur svg { color: inherit }
+main > section:not([hidden]) > *, #home:not([hidden]) .tile { animation: in .28s ease-out both }
+.grid .tile:nth-child(2) { animation-delay: .05s }
+.grid .tile:nth-child(3) { animation-delay: .1s }
+@keyframes in { from { opacity: 0; transform: translateY(10px) } }
+
+/* remote: stacked from the bottom (key row, then the wheel two steps above it); the spare room stays above the wheel */
+#tab-remote { padding: 0 }
+#tab-remote:not([hidden]) { min-height: 100%; display: flex; flex-direction: column }
+#remote { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: var(--s) }
+.navto { order: -1; color: var(--muted); font-size: 13px; min-height: 17px }
+.pad { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: min(300px, 78vw, 42dvh); aspect-ratio: 1; flex: none;
+  border-radius: 50%; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow);
+  background: radial-gradient(circle at 50% 28%, var(--panel), var(--chip)) }
+.pad button { border-radius: 0; background: none; transition: background .6s }
+.pad button:active { transform: none; box-shadow: none; background: color-mix(in srgb, var(--accent) 35%, transparent); transition: 0s }
+.pad svg { width: 34px; height: 34px }
+.pad .ok { margin: 4px; border-radius: 50%; background: var(--grad); font-size: 19px; font-weight: 700;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent) }
+.pad .ok:active { background: var(--grad); filter: brightness(.85) }
+.row3, .vol, .tabs { display: grid; grid-template-columns: repeat(3, 1fr) }
+.row3, .vol { border-block: 1px solid var(--line) }
+.row3 { width: 100%; margin-top: var(--s) }
+.row3 button, .vol button, .tabs button { border-radius: 0 }
+.row3 button { min-height: 68px }
+
+/* devices */
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 2px 8px; font-weight: 650 }
+details, .card { background: var(--panel); border-radius: 22px; margin-bottom: 8px; box-shadow: var(--shadow) }
+summary { list-style: none; padding: 0 14px; display: flex; align-items: center; gap: 12px; font-weight: 600; min-height: 56px }
+summary::-webkit-details-marker { display: none }
+summary svg, .fixdev .top svg { color: var(--muted) }
+summary b, .fixdev .top b { flex: 1; font-weight: 600 }
+details .body { padding: 0 12px 12px }
+details { scroll-margin: 12px }
+details.flash { animation: flash 1.2s ease-out }      /* opened from the status row */
+@keyframes flash { from { box-shadow: 0 0 0 3px var(--accent), var(--shadow) } }
+.seg, .cmds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+.seg { margin-bottom: 8px }
+.seg button, .cmds button, .fixdev .opts button { background: var(--chip) }
+.cmds button, .fixdev .opts button { font-size: 14px }
+.subhead { font-size: 12px; color: var(--muted); margin: 10px 2px 6px }
+
+/* fix */
+.fixdev { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px }
+.fixdev .top { display: flex; align-items: center; gap: 12px }
+.fixdev .need { color: var(--muted); font-size: 14px }
+.fixdev .need b { color: var(--fg); font-weight: 600 }
+.fixdev .opts { display: flex; gap: 6px; flex-wrap: wrap }
+.fixdev .opts button { flex: 1 1 40% }
+.hint { color: var(--muted); font-size: 14px; margin: 10px 2px }
+
+.sheet { position: fixed; inset: 0; background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  display: none; align-items: flex-end; z-index: 20 }
+.sheet.show { display: flex }
+.sheet .card { width: 100%; max-width: 520px; max-height: 92%; overflow-y: auto; margin: 0 auto; border-radius: 22px 22px 0 0; background: var(--bg);
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); animation: up .18s ease-out }
+@keyframes up { from { transform: translateY(40px); opacity: 0 } }
+.sheet .q { font-size: 20px; font-weight: 650; margin-bottom: 4px }
+.sheet .s { color: var(--muted); font-size: 14px; margin-bottom: 14px; min-height: 18px }
+.sheet .card > button { width: 100%; margin-top: 8px }
+.sheet .tile { box-shadow: none; background: var(--chip) }
+
+/* volume strip, one step above the tab bar and one below the content */
+.dock { margin-top: var(--s) }
+.vol { margin-bottom: var(--s) }
+.vol button { min-height: 60px }
+.tabs { border-top: 1px solid var(--line); background: linear-gradient(var(--chip), var(--chip)), var(--panel);
+  padding-bottom: max(4px, calc(env(safe-area-inset-bottom) - 16px)) }
+.tabs button { background: none; min-height: 50px; font-size: 11px; font-weight: 600 }
+.tabs .sel, .tabs .sel svg { color: var(--accent) }
+
+.banner { position: fixed; top: env(safe-area-inset-top); left: 16px; right: 16px; max-width: 488px; margin: 8px auto;
+  padding: 12px 14px; border-radius: 14px; font-size: 14px; font-weight: 600; z-index: 30; display: none; color: var(--accent-fg); box-shadow: var(--shadow) }
+.banner.off { display: block; background: var(--warn) }
+.banner.toast { display: block; background: var(--ok) }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+</style>
+</head>
+<body>
+<!-- Icons: same drawings as the Cardputer's (src/ui.h icon()), in a 24x24 box centred on 0,0 -->
+<svg hidden>
+  <symbol id="i-music" viewBox="-12 -12 24 24"><ellipse class="f" cx="-6" cy="6" rx="3.4" ry="2.5"/><ellipse class="f" cx="5" cy="4" rx="3.4" ry="2.5"/><path d="M-3 6V-8L8-10V4M-3-4L8-6"/></symbol>
+  <symbol id="i-film" viewBox="-12 -12 24 24"><path d="M-9-3H9V9H-9ZM-9-3L-7-9H9V-3M-5-9L-7-3M0-9L-2-3M5-9L3-3"/></symbol>
+  <symbol id="i-game" viewBox="-12 -12 24 24"><rect x="-10" y="-6" width="20" height="12" rx="5"/><path d="M-6 0H-2M-4-2V2"/><circle class="f" cx="4" cy="-1" r="1.3"/><circle class="f" cx="7" cy="1.5" r="1.3"/></symbol>
+  <symbol id="i-list" viewBox="-12 -12 24 24"><path d="M-4-6H9M-4 0H9M-4 6H9"/><circle class="f" cx="-8" cy="-6" r="1.3"/><circle class="f" cx="-8" r="1.3"/><circle class="f" cx="-8" cy="6" r="1.3"/></symbol>
+  <symbol id="i-disc" viewBox="-12 -12 24 24"><circle r="9"/><circle r="2.5"/></symbol>
+  <symbol id="i-cable" viewBox="-12 -12 24 24"><path d="M-9 8L-8 3L-4 1L-1 3L0-1M-1.5-11V-8M1.5-11V-8"/><rect class="f" x="-3" y="-8" width="6" height="7" rx="1"/></symbol>
+  <symbol id="i-atv" viewBox="-12 -12 24 24"><rect x="-9" y="-5.5" width="18" height="11" rx="3"/><text y="2.5" font-size="7.5" text-anchor="middle">tv</text></symbol>
+  <symbol id="i-rpi" viewBox="-12 -12 24 24"><circle cx="-4" cy="-3" r="3"/><circle cx="4" cy="-3" r="3"/><circle cy="2" r="3"/><circle cx="-4" cy="7" r="3"/><circle cx="4" cy="7" r="3"/><path d="M-3-10L0-8L3-10"/></symbol>
+  <symbol id="i-remote" viewBox="-12 -12 24 24"><rect x="-5" y="-10" width="10" height="20" rx="3"/><circle cy="-4" r="2.2"/><path d="M-1.5 3h0M1.5 3h0M-1.5 6h0M1.5 6h0"/></symbol>
+  <symbol id="i-swap" viewBox="-12 -12 24 24"><path d="M-8-3H8M4-7L8-3L4 1M8 4H-8M-4 0L-8 4L-4 8"/></symbol>
+  <symbol id="i-sw" viewBox="-12 -12 24 24"><rect x="-10" y="-7" width="20" height="10" rx="2"/><path d="M-6 3V8M-2 3V8M2 3V8M6 3V8M-6-2h0M-2-2h0M2-2h0"/><circle class="f" cx="6" cy="-2" r="1.7"/></symbol>
+  <symbol id="i-power" viewBox="-12 -12 24 24"><path d="M4-5.9A8 8 0 1 1-4-5.9M0-9V1"/></symbol>
+  <symbol id="i-bolt" viewBox="-12 -12 24 24"><path class="f" d="M2-11L-7 2H-1L-3 11L7-2H1Z"/></symbol>
+  <symbol id="i-fix"viewBox="-12 -12 24 24"><path d="M-8 8L1.5-1.5" stroke-width="3"/><path d="M8.4-4.8A4.5 4.5 0 1 1 1.4-7.7"/></symbol>
+  <symbol id="i-tv" viewBox="-12 -12 24 24"><rect x="-10" y="-8" width="20" height="13" rx="2"/><path d="M-5 9H5"/></symbol>
+  <symbol id="i-amp" viewBox="-12 -12 24 24"><rect x="-10" y="-6" width="20" height="12" rx="2"/><circle cx="4" r="3"/><path d="M-6-2H-2M-6 2H-2"/></symbol>
+  <symbol id="i-up" viewBox="-12 -12 24 24"><path d="M-6 3L0-3L6 3"/></symbol>
+  <symbol id="i-down" viewBox="-12 -12 24 24"><path d="M-6-3L0 3L6-3"/></symbol>
+  <symbol id="i-left" viewBox="-12 -12 24 24"><path d="M3-6L-3 0L3 6"/></symbol>
+  <symbol id="i-right" viewBox="-12 -12 24 24"><path d="M-3-6L3 0L-3 6"/></symbol>
+  <symbol id="i-back" viewBox="-12 -12 24 24"><path d="M8 0H-8M-3-5L-8 0L-3 5"/></symbol>
+  <symbol id="i-play" viewBox="-12 -12 24 24"><path class="f" d="M-9-6L0 0L-9 6Z"/><path d="M4-5V5M9-5V5"/></symbol>
+  <symbol id="i-menu" viewBox="-12 -12 24 24"><path d="M-7-5H7M-7 0H7M-7 5H7"/></symbol>
+  <symbol id="i-voldown" viewBox="-12 -12 24 24"><path d="M-10-3H-7L-2-7V7L-7 3H-10ZM3 0H10"/></symbol>
+  <symbol id="i-volup" viewBox="-12 -12 24 24"><path d="M-10-3H-7L-2-7V7L-7 3H-10ZM3 0H10M6.5-3.5V3.5"/></symbol>
+  <symbol id="i-mute" viewBox="-12 -12 24 24"><path d="M-10-3H-7L-2-7V7L-7 3H-10ZM3.5-3L9.5 3M9.5-3L3.5 3"/></symbol>
+</svg>
+
+<div class="banner" id="banner"></div>
+<header>
+  <div class="now off" id="now">
+    <svg class="i"><use href="#i-power"/></svg>
+    <div class="ttl"><b id="actName">…</b><span id="actMode"></span></div>
+    <button id="change" hidden><svg class="i"><use href="#i-swap"/></svg>Changer</button>
+    <button id="alloff" class="danger" aria-label="Tout éteindre" hidden><svg class="i"><use href="#i-power"/></svg></button>
+    <div class="batt" id="batt" role="img" hidden><span class="cell"><i></i><svg class="i"><use href="#i-bolt"/></svg></span><span id="battPct"></span></div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="progress" id="progress"><i></i></div>
+</header>
+
+<main>
+  <section id="tab-remote">
+    <div id="home"></div>
+    <div id="remote" hidden>
+      <div class="pad">
+        <span></span><button data-key="up" aria-label="Haut"><svg class="i"><use href="#i-up"/></svg></button><span></span>
+        <button data-key="left" aria-label="Gauche"><svg class="i"><use href="#i-left"/></svg></button>
+        <button data-key="ok" class="ok">OK</button>
+        <button data-key="right" aria-label="Droite"><svg class="i"><use href="#i-right"/></svg></button>
+        <span></span><button data-key="down" aria-label="Bas"><svg class="i"><use href="#i-down"/></svg></button><span></span>
+      </div>
+      <div class="row3">
+        <button class="col" data-key="back"><svg class="i"><use href="#i-back"/></svg>Retour</button>
+        <button class="col" data-key="play"><svg class="i"><use href="#i-play"/></svg>Lecture</button>
+        <button class="col" data-key="menu"><svg class="i"><use href="#i-menu"/></svg>Menu</button>
+      </div>
+      <div class="navto" id="navto"></div>
+    </div>
+  </section>
+
+  <section id="tab-devices" hidden>
+    <h2>Appareils</h2>
+    <div id="devs"></div>
+  </section>
+
+  <section id="tab-fix" hidden>
+    <p class="hint" id="fixctx"></p>
+    <div id="fixdevs"></div>
+    <button class="wide" id="resend">Renvoyer les codes de l'activité</button>
+  </section>
+</main>
+
+<div class="sheet" id="pick">
+  <div class="card">
+    <div class="q">Changer d'activité</div>
+    <div id="pickActs"></div>
+    <button class="danger" id="pickOff" style="margin-top:16px"><svg class="i"><use href="#i-power"/></svg>Tout éteindre</button>
+    <button id="pickClose">Annuler</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="card">
+    <div class="q" id="sheetQ"></div>
+    <div class="s" id="sheetS"></div>
+    <button class="yes" data-r="0">Oui, c'est réglé</button>
+    <button data-r="1">Non, renvoyer</button>
+    <button data-r="2">Abandonner</button>
+  </div>
+</div>
+
+<div class="dock">
+  <div class="vol">
+    <button data-vol="down" aria-label="Volume moins"><svg class="i"><use href="#i-voldown"/></svg></button>
+    <button data-vol="mute" aria-label="Muet"><svg class="i"><use href="#i-mute"/></svg></button>
+    <button data-vol="up" aria-label="Volume plus"><svg class="i"><use href="#i-volup"/></svg></button>
+  </div>
+  <div class="tabs">
+    <button class="col sel" data-tab="remote"><svg class="i"><use href="#i-remote"/></svg>Télécommande</button>
+    <button class="col" data-tab="devices"><svg class="i"><use href="#i-list"/></svg>Appareils</button>
+    <button class="col" data-tab="fix"><svg class="i"><use href="#i-fix"/></svg>Dépannage</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const icon = name => { const t = el("div"); t.innerHTML = `<svg class="i"><use href="#i-${name}"/></svg>`; return t.firstChild; };
+
+// The API speaks the Cardputer's language (short ASCII English, shared with its screen); the page words it in French.
+const CAT_ICON = { musique: "music", film: "film", jeu: "game" };
+const MODE_ICON = { "Apple TV": "atv", Cables: "cable", DVD: "disc", "Raspberry Pi": "rpi" };
+const MODE_FR = { Cables: "Câbles" };
+const DEV = {          // key: [name, article, feminine, icon]
+  tv: ["TV", "la ", 1, "tv"], amp: ["ampli", "l'", 0, "amp"], bd: ["Blu-ray", "le ", 0, "disc"],
+  atv: ["Apple TV", "l'", 1, "atv"], sw: ["switch HDMI", "le ", 0, "sw"],
+};
+const FIX_KEY = { TV: "tv", amp: "amp", "Blu-ray": "bd", "Apple TV": "atv", "HDMI switch": "sw" };   // fixName() → key
+const devName = k => { const n = (DEV[k] || [k])[0]; return n[0].toUpperCase() + n.slice(1); };
+const devIcon = k => icon((DEV[k] || [])[3] || "remote");
+const adj = (k, on) => (on ? "allumé" : "éteint") + (DEV[k] && DEV[k][2] ? "e" : "");
+const catIcon = c => CAT_ICON[cfg.cats[c].toLowerCase()] || "list";
+const modeFr = a => MODE_FR[a.mode] || a.mode;
+const needIn = need => need.replace(/^on( - )?/, "").replace(/^in /, "entrée ");      // "on - in 2" → "entrée 2"
+
+let cfg = null, st = null, lastSeq = -1;
+let inflight = null;            // one request at a time: taps wait for a running poll, polls skip while busy
+let offline = false;
+
+// ---------------------------------------------------------------- network
+// Every request has a timeout, so a lost one can't leave a spinner (and the queue behind it) stuck forever.
+async function request(method, path, timeoutMs = 8000) {
+  while (inflight) { try { await inflight; } catch (e) {} }
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  const p = (async () => {
+    const r = await fetch(path, { method, cache: "no-store", signal: ctl.signal });
+    const body = await r.json().catch(() => ({}));
+    return { status: r.status, body };
+  })();
+  inflight = p;
+  try {
+    const res = await p;
+    setOffline(false);
+    return res;
+  } catch (e) {
+    setOffline(true);
+    throw e;
+  } finally { clearTimeout(timer); if (inflight === p) inflight = null; }
+}
+
+// POST a command; never retried automatically. Returns the HTTP status (0 = network error).
+async function post(path, btn) {
+  if (btn) btn.classList.add("pending");
+  if (navigator.vibrate) navigator.vibrate(8);
+  try {
+    const { status, body } = await request("POST", path);
+    if (status === 200) applyState(body);
+    else if (status === 409 && body.error === "config changed") await loadConfig();
+    else if (status !== 429) toast(body.error || ("Erreur " + status));
+    return status;
+  } catch (e) { return 0; }
+  finally { if (btn) btn.classList.remove("pending"); }
+}
+
+async function loadConfig() {
+  const { status, body } = await request("GET", "/api/config");
+  if (status !== 200) throw new Error("config " + status);
+  cfg = body;
+  buildStatic();
+  lastSeq = -1;
+}
+
+async function poll() {
+  if (document.visibilityState !== "visible" || inflight) return;
+  try {
+    const { status, body } = await request("GET", "/api/state", 4000);
+    if (status !== 200) return;
+    if (!cfg || body.rev !== cfg.rev) await loadConfig();
+    applyState(body);
+  } catch (e) {}
+}
+
+let pollTimer = null;
+function schedulePoll() {
+  clearTimeout(pollTimer);
+  if (document.visibilityState !== "visible") return;
+  pollTimer = setTimeout(async () => { await poll(); schedulePoll(); }, offline ? 3000 : 1000);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { poll(); schedulePoll(); } });
+
+// ---------------------------------------------------------------- banner / toast
+let toastTimer = null, lastToast = "";
+function setOffline(v) {
+  if (v === offline) return;
+  offline = v;
+  const b = $("#banner");
+  if (v) { b.className = "banner off"; b.textContent = "Hors ligne — " + location.host + " injoignable"; }
+  else b.className = "banner";
+}
+function toast(msg) {
+  if (offline) return;
+  const b = $("#banner");
+  b.className = "banner toast"; b.textContent = msg;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { if (!offline) b.className = "banner"; }, 2500);
+}
+// The Cardputer's toasts (src/ui.h), reworded; anything unknown is shown as it comes.
+function toastFr(t) {
+  let m;
+  const k = () => FIX_KEY[m[1]] || m[1];
+  if ((m = /^(.+) remembered (on|off)$/.exec(t))) return `${devName(k())} : noté ${adj(k(), m[2] === "on")}`;
+  if ((m = /^(.+) fixed$/.exec(t))) return `${devName(k())} : c'est réglé`;
+  if ((m = /^(.+) kept as it is$/.exec(t))) return `${devName(k())} : rien de changé`;
+  if (/re-synced$/.test(t)) return "Lecture / pause du Blu-ray resynchronisée";
+  if (/resent$/.test(t)) return "Codes de l'activité renvoyés";
+  return t;
+}
+
+// ---------------------------------------------------------------- build from config
+function actTiles(root) {       // activity tiles, one row per category
+  root.textContent = "";
+  cfg.cats.forEach((name, c) => {
+    root.append(el("div", { className: "cat" }, icon(catIcon(c)), name));
+    const g = el("div", { className: "grid" });
+    cfg.acts.forEach((a, i) => {
+      if (a.cat !== c) return;
+      const b = el("button", { className: "tile" }, icon(MODE_ICON[a.mode] || "remote"), el("span", { textContent: modeFr(a) }), el("small"));
+      b.dataset.act = i;
+      b.onclick = () => { showPick(false); post("/api/activity?i=" + i, b); };
+      g.append(b);
+    });
+    root.append(g);
+  });
+}
+
+function buildStatic() {
+  actTiles($("#home"));
+  actTiles($("#pickActs"));
+
+  // status row: one icon per device, lit when it is assumed on
+  const chips = $("#chips"); chips.textContent = "";
+  cfg.devs.forEach(d => {
+    const c = el("button", { className: "chip", title: devName(d.key) }, devIcon(d.key));
+    c.dataset.dev = d.key; c.setAttribute("aria-label", devName(d.key));
+    c.onclick = () => openDev(d.key);
+    chips.append(c);
+  });
+
+  // devices
+  const devs = $("#devs"); devs.textContent = "";
+  cfg.devs.forEach(d => {
+    const chip = el("span", { className: "chip" }); chip.dataset.dev = d.key; chip.dataset.adj = 1;
+    const body = el("div", { className: "body" });
+    const det = el("details", {}, el("summary", {}, devIcon(d.key), el("b", { textContent: devName(d.key) }), chip), body);
+    if (d.toggle) {
+      const seg = el("div", { className: "seg" });
+      [["Allumer", 1], ["Éteindre", 0]].forEach(([label, on]) => {
+        const b = el("button", { textContent: label });
+        b.dataset.power = d.key; b.dataset.on = on;
+        b.onclick = () => post(`/api/power?dev=${d.key}&on=${on}`, b);
+        seg.append(b);
+      });
+      body.append(seg);
+    }
+    body.append(cmdGrid(d.cmds, i => `dev=${d.key}&i=${i}`));
+    det.dataset.devcard = d.key;
+    devs.append(det);
+  });
+
+  // fix device cards (filled by applyState)
+  const fd = $("#fixdevs"); fd.textContent = "";
+  cfg.devs.forEach((d, i) => {
+    const chip = el("span", { className: "chip" }); chip.dataset.dev = d.key; chip.dataset.adj = 1;
+    const card = el("div", { className: "card fixdev" },
+      el("div", { className: "top" }, devIcon(d.key), el("b", { textContent: devName(d.key) }), chip),
+      el("div", { className: "need" }), el("div", { className: "opts" }));
+    card.dataset.idx = i;
+    fd.append(card);
+  });
+}
+
+// status row → Appareils tab with that device open (the others folded) and scrolled into view
+function openDev(key) {
+  $('[data-tab="devices"]').click();
+  $$("[data-devcard]").forEach(det => {
+    const it = det.dataset.devcard === key;
+    det.open = it;
+    det.classList.remove("flash");
+    if (it) { void det.offsetWidth; det.classList.add("flash"); det.scrollIntoView({ block: "nearest" }); }
+  });
+}
+
+function cmdGrid(cmds, argsOf) {
+  const wrap = el("div");
+  const g = el("div", { className: "cmds" });
+  cmds.forEach((c, i) => {
+    if (c.kind === "power") return;            // the Allumer / Éteindre pair above
+    if (c.kind === "sub") {
+      const sub = cfg.subs[c.sub];
+      wrap.append(el("div", { className: "subhead", textContent: sub.name }), cmdGrid(sub.cmds, j => `sub=${c.sub}&i=${j}`));
+      return;
+    }
+    const b = el("button", { textContent: c.label });
+    b.onclick = () => post(`/api/cmd?rev=${cfg.rev}&${argsOf(i)}`, b);
+    g.append(b);
+  });
+  wrap.prepend(g);
+  return wrap;
+}
+
+// ---------------------------------------------------------------- state → screen
+function applyState(s) {
+  if (!cfg) return;
+  st = s;
+  if (s.toast && s.toast !== lastToast) toast(toastFr(s.toast));
+  lastToast = s.toast;
+  renderConfirm(s);
+  renderBatt(s.batt);
+  if (s.seq === lastSeq && !s.busy) return;
+  lastSeq = s.seq;
+
+  // header: what is running, what is on, IR progress
+  const a = s.act >= 0 ? cfg.acts[s.act] : null;
+  const anyOn = Object.values(s.dev).some(Boolean);
+  $("#now").classList.toggle("off", !a);
+  $("#now use").setAttribute("href", "#i-" + (a ? catIcon(a.cat) : "power"));
+  $("#actName").textContent = a ? cfg.cats[a.cat] : "Tout est éteint";
+  $("#actMode").textContent = a ? modeFr(a) : anyOn ? "Aucune activité, mais des appareils sont allumés" : "Choisissez une activité";
+  $("#change").hidden = !a;
+  $("#alloff").hidden = !a && !anyOn;
+  const pr = $("#progress"); pr.classList.toggle("show", s.busy && s.qTotal > 0);
+  pr.firstChild.style.width = s.qTotal ? (100 * s.qDone / s.qTotal) + "%" : "0";
+
+  $$("[data-dev]").forEach(c => {
+    const on = s.dev[c.dataset.dev];
+    c.classList.toggle("on", on);
+    if (c.dataset.adj) c.textContent = adj(c.dataset.dev, on);
+  });
+  $$("[data-act]").forEach(b => {
+    const cur = +b.dataset.act === s.act;
+    b.classList.toggle("cur", cur);
+    b.querySelector("small").textContent = cur ? "en cours" : "";
+  });
+  $$("[data-power]").forEach(b => b.classList.toggle("sel", s.dev[b.dataset.power] === (b.dataset.on === "1")));
+
+  // Remote tab: the pad while an activity runs, the activity tiles otherwise
+  $("#home").hidden = !!a;
+  $("#remote").hidden = !a;
+  if (!a) showPick(false);
+  const nav = a ? a.nav : "";
+  $$("[data-key]").forEach(b => b.disabled = !nav);
+  $("#navto").textContent = nav ? "Pilote : " + nav : "Pas de télécommande pour cette activité";
+
+  // Fix tab
+  $("#fixctx").textContent = a ? `${cfg.cats[a.cat]} · ${modeFr(a)} : ce que chaque appareil devrait faire.` : "Aucune activité : tout devrait être éteint.";
+  $$(".fixdev").forEach(card => {
+    const i = +card.dataset.idx, d = cfg.devs[i], f = s.fix.devs[i], on = s.dev[d.key];
+    const input = f.needOn ? needIn(f.need) : "";
+    const need = $(".need", card); need.textContent = "";
+    need.append("Devrait être ", el("b", { textContent: adj(d.key, f.needOn) + (input ? " · " + input : "") }));
+    const opts = $(".opts", card); opts.textContent = "";
+    f.opts.forEach(o => {
+      const label = { power: "En fait, c'est " + (on ? "éteint" : "allumé"), ampin: "Mauvaise entrée", swin: "Mauvaise entrée",
+        mute: "Pas de son (muet ?)", dvdplay: "Lecture / pause inversées" }[o.opt] || o.label;
+      const b = el("button", { textContent: label });
+      // power: the user reports the opposite of what is remembered
+      const q = o.opt === "power" ? `&real=${on ? 0 : 1}` : "";
+      b.onclick = () => post(`/api/fix/opt?dev=${d.key}&opt=${o.opt}${q}`, b);
+      opts.append(b);
+    });
+  });
+  $("#resend").hidden = !s.fix.resend;
+}
+
+function renderBatt(b) {
+  const box = $("#batt");
+  box.hidden = !b || b.pct == null;
+  if (box.hidden) return;
+  box.classList.toggle("chg", b.charging);
+  box.classList.toggle("low", !b.charging && b.pct <= 20);
+  box.querySelector(".cell i").style.setProperty("--p", b.pct + "%");
+  $("#battPct").textContent = b.pct + "%";
+  box.setAttribute("aria-label", `Batterie ${b.pct} %${b.charging ? ", en charge" : ""}`);
+}
+
+function renderConfirm(s) {
+  const c = s.confirm, sh = $("#sheet");
+  sh.classList.toggle("show", !!c);
+  if (!c) return;
+  const k = cfg.devs[c.dev].key, the = (DEV[k] || [0, ""])[1] + (DEV[k] || [k])[0];
+  const need = i => needIn(s.fix.devs[i].need);
+  const q = { power: `Est-ce que ${the} est ${adj(k, c.target)} maintenant ?`,
+    ampin: `Est-ce que l'ampli est sur ${need(c.dev)} maintenant ?`,
+    swin: `Est-ce que le switch est sur l'${need(c.dev)} maintenant ?`,
+    mute: "Est-ce que le son est revenu ?" }[c.opt] || c.question;
+  $("#sheetQ").textContent = c.sending ? `Correction : ${devName(k)}…` : q;
+  $("#sheetS").textContent = c.sending ? (c.tries > 1 ? `Envoi (essai ${c.tries})…` : "Envoi…") : "Répondez ici ou sur le Cardputer.";
+  $$("#sheet [data-r]").forEach(b => b.disabled = c.sending);
+}
+
+// ---------------------------------------------------------------- static handlers
+const showPick = v => $("#pick").classList.toggle("show", v);
+$("#change").onclick = () => showPick(true);
+$("#pickClose").onclick = () => showPick(false);
+$("#pick").onclick = e => { if (e.target.id === "pick") showPick(false); };
+$("#pickOff").onclick = () => { showPick(false); post("/api/off", $("#alloff")); };
+$("#alloff").onclick = e => post("/api/off", e.currentTarget);
+$$("[data-key]").forEach(b => b.onclick = () => post("/api/key?k=" + b.dataset.key, b));
+$("#resend").onclick = e => post("/api/fix/resend", e.currentTarget);
+$$("#sheet [data-r]").forEach(b => b.onclick = () => post("/api/fix/confirm?r=" + b.dataset.r, b));
+$$("[data-tab]").forEach(b => b.onclick = () => {
+  $$("[data-tab]").forEach(t => t.classList.toggle("sel", t === b));
+  $$("main > section").forEach(sec => sec.hidden = sec.id !== "tab-" + b.dataset.tab);
+  try { localStorage.setItem("tab", b.dataset.tab); } catch (e) {}
+  $("main").scrollTop = 0;
+});
+{ // ?tab= (mock viewer) wins over the remembered tab
+  let t = new URLSearchParams(location.search).get("tab");
+  try { t = t || localStorage.getItem("tab"); } catch (e) {}
+  if (t) $(`[data-tab="${t}"]`)?.click();
+}
+
+// Volume: mute is a tap; − / + repeat while held (next request once the previous answered and ≥ 250 ms passed).
+$$("[data-vol]").forEach(b => {
+  const d = b.dataset.vol;
+  if (d === "mute") { b.onclick = () => post("/api/volume?d=mute", b); return; }
+  let held = false;
+  const start = async e => {
+    e.preventDefault();
+    if (held) return;
+    held = true; b.classList.add("down");
+    while (held) {
+      const t0 = Date.now();
+      const status = await post("/api/volume?d=" + d);
+      if (status !== 200 && status !== 429) break;
+      const wait = 250 - (Date.now() - t0);
+      if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    }
+    held = false; b.classList.remove("down");
+  };
+  const stop = () => { held = false; b.classList.remove("down"); };
+  b.addEventListener("pointerdown", start);
+  ["pointerup", "pointercancel", "pointerleave"].forEach(ev => b.addEventListener(ev, stop));
+  b.addEventListener("contextmenu", e => e.preventDefault());
+});
+
+// ---------------------------------------------------------------- start
+(async () => {
+  try { await loadConfig(); await poll(); } catch (e) { setOffline(true); }
+  schedulePoll();
+})();
+</script>
+</body>
+</html>

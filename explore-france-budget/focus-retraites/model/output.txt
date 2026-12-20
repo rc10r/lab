@@ -1,0 +1,35 @@
+PART 1 - cap on total standard of living (threshold 4 330 EUR/month)
+  alpha=3.38 share=0.55 cap=3500: 1.01 M retirees, cut 1199 EUR/month (46% of pension), net 14.5 bn EUR
+  alpha=3.38 share=0.65 cap=4500: 1.01 M retirees, cut 1289 EUR/month (41% of pension), net 15.6 bn EUR
+  alpha=2.92 share=0.55 cap=3500: 1.17 M retirees, cut 1342 EUR/month (51% of pension), net 18.8 bn EUR
+  alpha=2.92 share=0.65 cap=4500: 1.17 M retirees, cut 1465 EUR/month (46% of pension), net 20.5 bn EUR
+
+PART 2 - pensions of retirees with high non-pension income (calibrated pension share 0.528, target 0.526)
+  threshold | retirees | gross bn | net bn | avg gross pension | avg other income | top % of population
+  >  3000 |  0.73 M |  26.0 | 15.0 |  2960 |   6761 | top 32.4 %
+  >  4000 |  0.46 M |  17.5 |  9.7 |  3165 |   8736 | top 16.3 %
+  >  5000 |  0.33 M |  12.8 |  6.9 |  3287 |  10510 | top 8.6 %
+  >  5300 |  0.30 M |  11.8 |  6.3 |  3314 |  11007 | top 7.4 %
+  >  6000 |  0.25 M |  10.0 |  5.2 |  3368 |  12117 | top 5.4 %
+  >  8000 |  0.16 M |   6.7 |  3.3 |  3482 |  14967 | top 2.5 %
+  > 10000 |  0.11 M |   4.6 |  2.3 |  3557 |  17831 | top 1.4 %
+  > 15000 |  0.05 M |   2.1 |  1.1 |  3912 |  25920 | top 0.5 %
+
+  Bands (gross pensions, bn EUR/year)
+    3000-  4000:  273 k retirees,  8.6 bn  (top 16.3-32.4 %)
+    4000-  5000:  135 k retirees,  4.6 bn  (top 8.6-16.3 %)
+    5000-  6000:   79 k retirees,  2.9 bn  (top 5.4-8.6 %)
+    6000-  7000:   51 k retirees,  1.9 bn  (top 3.6-5.4 %)
+    7000-  8000:   36 k retirees,  1.4 bn  (top 2.5-3.6 %)
+    8000-  9000:   28 k retirees,  1.1 bn  (top 1.9-2.5 %)
+    9000- 10000:   23 k retirees,  0.9 bn  (top 1.4-1.9 %)
+   10000- 15000:   63 k retirees,  2.5 bn  (top 0.5-1.4 %)
+   15000-   inf:   45 k retirees,  2.1 bn  (top 0.5 %)
+
+  Sensitivity (dispersion x mean profile) at N = 3 000 / 5 000 / 10 000
+  sd=0.12 mean=0.62-0.25k: 28.5 bn | 13.8 bn | 4.9 bn
+  sd=0.12 mean=0.67-0.32k: 26.8 bn | 13.4 bn | 4.9 bn
+  sd=0.18 mean=0.62-0.25k: 27.6 bn | 13.3 bn | 4.7 bn
+  sd=0.18 mean=0.67-0.32k: 26.0 bn | 12.8 bn | 4.6 bn
+  sd=0.24 mean=0.62-0.25k: 26.8 bn | 12.7 bn | 4.5 bn
+  sd=0.24 mean=0.67-0.32k: 25.5 bn | 12.3 bn | 4.4 bn

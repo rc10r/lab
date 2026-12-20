@@ -1,0 +1,13 @@
+Notes de travail (interim)
+- Insee IA118 (avr 2026): pensions 398 Md€ 2023, D10 niveau de vie usuel 14 100 €/UC, ~2/3 vers moitié haute.
+- Obs. inégalités (2023, données 2020): 10% ménages retraités mieux pensionnés: 59 Md€ (17%).
+- DREES fiche 09 2025 (ERFS 2022): top 10% retraités > 3 530 €/mois NdV; ≥D8 pop: pensions 65.6% du RD, patrimoine 29.6%.
+- COR 5 fev 2026: NdV retraités 100.2% pop; patrimoine 555€/mois; 15 oct 2026 séance inégalités & pauvreté (non ouvert; via JeChange/CES: pension 69% pour top10%, 4.5x/7.6x/5.9x)
+- IPP Perspectives budgétaires juin 2026 ch.3 (Aubert, Tô, Tochev): S1-S4 ciblages
+- IPP note 28 sept 2026 (via MoneyVox/Groupama): abattement 5.4 Md; CSG 4.2; gel base 6.6 brut/5.2 net; gel >3000€ : 1.2 Md, 18% perdants
+- PLFSS 2027 art 35: gel au-delà ~1280€, ~4 Md; total 5.4 Md; Sénat supprime art.35; abattement plafonné 1000€ Sénat
+- Montaigne Repères 2026: CSG+abattement 16.5 Md; 42 Md sous-indexation intergénérationnelle
+- Jean-Jaurès (Gouy-Waz janv 2025): abattement 4.5; CSG 1.3; 1pt sous-index >2000€ ~1.5 Md; 15 Md revalos depuis 2022 aux aisés
+- Avant-garde juin 2026: désindex top10% 1.4 Md; dégressivité 5.3 Md
+- JeChange août 2026: 4.5% retraités >3000€ brut; -10% => 2.5 Md
+- Intl: OAS 8% clawback; Australia 63% 65+ income support, 31% partial; Denmark pensionstillæg; Chile PGU top10% exclus; UK WFP >£35k 2.2M, ~£1.3-1.8bn; CRFB cap 100k$; CBPP: 2% SS benefits to >100k$ non-SS income
