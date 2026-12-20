@@ -19,6 +19,8 @@ tests and docs vary from one project to the next.
 
 ## Publish to rchampourlier.com
 
+Notes to self: the website repo is private, so this only works for me.
+
 The source lives here; the `rchampourlier-com` repo only holds the resulting
 pages, in `site/lab/<slug>/`. With that repo checked out next to this one (or
 `SITE` set to its path), commit the change here, then:
@@ -34,14 +36,6 @@ then follow its README.
 
 To publish another project, add its slug and an `export_<slug>` function at the
 top of the script, then link it from the homepage (see the website's README).
-
-## History
-
-Merged on 2026-12-17 from separate repos (`cardputer-remote`,
-`explore-france-budget`, `hush`, a local `mechanica`) and from
-`rchampourlier-com` (`lab/pianoscribe`). Each project's commits were rewritten
-under its folder, so `git log -- <folder>` works but commit hashes differ from
-the old repos, and `#n` in old messages refers to the old repos' pull requests.
 
 ## License
 
