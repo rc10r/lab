@@ -63,6 +63,16 @@ class Resampler {
 // picker on every getDisplayMedia call and never remembers the answer.
 let shared: MediaStream | null = null
 
+/**
+ * Whether this browser can share system / tab audio. Firefox and Safari do have
+ * getDisplayMedia, but their shares never carry sound; only browsers that can
+ * share sound know the constraint about playing it locally.
+ */
+export function canShareAudio(): boolean {
+  const media = navigator.mediaDevices
+  return !!media?.getDisplayMedia && 'suppressLocalAudioPlayback' in media.getSupportedConstraints()
+}
+
 /** End the system / tab audio share kept for the next listen, if any. */
 export function endSharing() {
   for (const t of shared?.getTracks() ?? []) t.stop()
@@ -86,8 +96,8 @@ export async function openStream(source: Source): Promise<MediaStream> {
   }
   if (shared?.getAudioTracks().some((t) => t.readyState === 'live')) return shared
   endSharing()
-  if (!navigator.mediaDevices.getDisplayMedia) {
-    throw new Error('This browser cannot capture system audio. Use Chrome or Edge on a computer.')
+  if (!canShareAudio()) {
+    throw new Error('This browser cannot share system audio. Use Chrome, Edge or Brave on a computer.')
   }
   // Browsers only hand out system / tab audio alongside a screen share.
   const stream = await navigator.mediaDevices.getDisplayMedia({

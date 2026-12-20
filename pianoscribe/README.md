@@ -28,7 +28,8 @@ single file is the whole app, model included (2.8 MB).
 - **System audio** exists only in Chromium browsers (Chrome, Edge), as part of
   a screen share: choose *System / tab audio*, pick a tab — or, on Windows and
   ChromeOS, the whole screen — and tick **Share audio**. macOS shares a tab's
-  audio only; Firefox and Safari offer none.
+  audio only; Firefox (and its derivatives, such as Zen) and Safari offer none,
+  so the option is disabled there.
 - Embedded in another page (a Claude artifact, a sandboxed frame) the browser
   refuses the microphone, screen capture and printing, so those controls are
   hidden and only *Open audio file* and *Play* remain.

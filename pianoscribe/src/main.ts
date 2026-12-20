@@ -1,5 +1,5 @@
 import abcjs from 'abcjs'
-import { type Capture, decodeFile, endSharing, openStream, releaseStream, type Source, startCapture } from './capture'
+import { canShareAudio, type Capture, decodeFile, endSharing, openStream, releaseStream, type Source, startCapture } from './capture'
 import { Follower } from './follow'
 import { KEY_NAMES, type Note, type Sheet, toSheet } from './notation'
 import { Piano } from './piano'
@@ -49,6 +49,15 @@ const policy = (document as any).featurePolicy
 const framed = window.self !== window.top || policy?.allowsFeature?.('microphone') === false
 if (framed) {
   for (const n of [el.source, el.record, el.take, el.level.parentElement!, el.practice, el.print]) n.hidden = true
+}
+
+// Without sound in its screen shares, a browser would ask for permission on
+// every Listen and never have anything to listen to.
+if (!canShareAudio()) {
+  const option = el.source.querySelector<HTMLOptionElement>('option[value="system"]')!
+  option.disabled = true
+  option.textContent += ' (needs Chrome, Edge or Brave)'
+  if (el.source.value === 'system') el.source.value = 'mic'
 }
 
 // --- settings ---------------------------------------------------------------

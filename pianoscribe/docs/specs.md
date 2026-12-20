@@ -24,7 +24,9 @@ audio ──capture.ts──▶ 22 050 Hz mono ──transcriber.ts──▶ not
 - Microphone: `getUserMedia` with echo cancellation, noise suppression and
   automatic gain **off** (they mangle music).
 - System / tab audio: `getDisplayMedia({ audio: true })`; the video track is
-  dropped. Chromium only. The browser shows its picker on every call, so the
+  dropped. Chromium only: Firefox and Safari offer the share but never its
+  sound, so there (no `suppressLocalAudioPlayback` constraint) the option is
+  disabled rather than asking for a permission that cannot help. The browser shows its picker on every call, so the
   share is kept after Stop and reused by the next Listen, until the source is
   changed, the sheet is cleared or the share is ended from the browser.
 - The model is preloaded shortly after the page opens. A share is asked for
